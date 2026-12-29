@@ -14,8 +14,16 @@ const room=(()=>{
  }
  function rename(s,id,name){
   const p=player(s,id);
-  if(!p||s.phase!=='lobby'||typeof name!=='string'||!name.trim())return false;
+  if(!p||p.user||s.phase!=='lobby'||typeof name!=='string'||!name.trim())return false;
   p.name=unique(s,squadName({teamName:name}),p);p.named=true;return true
+ }
+ // A profile name replaces the typed name. One profile can only hold one spot.
+ function setUser(s,id,user){
+  const p=player(s,id);if(!p||s.phase!=='lobby')return false;
+  const ok=typeof user==='string'&&/^[A-Za-z0-9_]{3,16}$/.test(user)&&!s.players.some(q=>q!==p&&q.user?.toLowerCase()===user.toLowerCase())?user:null;
+  if((p.user||null)===ok)return false;
+  p.user=ok;if(ok){p.name=unique(s,ok,p);p.named=true}
+  return true
  }
  function join(s,secret,name){
   const old=s.players.find(p=>p.secret===secret);
@@ -47,7 +55,7 @@ const room=(()=>{
  }
  function start(s,rand=Math.random){
   if(s.phase!=='lobby'||s.players.length<2||!s.players.every(p=>ready(s,p)))return false;
-  s.draft++;s.phase='draft';s.rounds=[];s.field={AFC:Array(8).fill(null),NFC:Array(8).fill(null)};
+  s.draft++;s.phase='draft';s.key=Array.from({length:24},()=>Math.floor(rand()*16).toString(16)).join('');s.rounds=[];s.field={AFC:Array(8).fill(null),NFC:Array(8).fill(null)};
   const seeds={AFC:shuffle([2,3,4,5,6,7],rand),NFC:shuffle([2,3,4,5,6,7],rand)};
   for(const p of shuffle(s.players.slice(),rand)){
    let conf=confs[rand()<.5?0:1];if(!seeds[conf].length)conf=conf==='AFC'?'NFC':'AFC';
@@ -136,8 +144,8 @@ const room=(()=>{
  }
  // The version of the room every player may see. No secrets, squads or random keys.
  function view(s,online=()=>true){
-  return {code:s.code,draft:s.draft,phase:s.phase,waiting:waiting(s),field:s.phase==='play'?s.field:null,taken:s.phase==='draft'?taken(s):[],
-   players:s.players.map(p=>({id:p.id,name:p.name,conf:p.conf??null,seed:p.seed??null,ready:s.phase==='lobby'?ready(s,p):!!p.squad,named:!!p.named,host:p===s.players[0],left:!!p.left,picks:Object.keys(p.picks||{}).length,out:!!p.out,online:!!online(p.id)})),
+  return {code:s.code,draft:s.draft,run:s.key||null,phase:s.phase,waiting:waiting(s),field:s.phase==='play'?s.field:null,taken:s.phase==='draft'?taken(s):[],
+   players:s.players.map(p=>({id:p.id,name:p.name,user:p.user||null,conf:p.conf??null,seed:p.seed??null,ready:s.phase==='lobby'?ready(s,p):!!p.squad,named:!!p.named,host:p===s.players[0],left:!!p.left,picks:Object.keys(p.picks||{}).length,out:!!p.out,online:!!online(p.id)})),
    rounds:s.rounds.map(games=>games.map(({a,b,score})=>({a,b,score})))}
  }
  const card=p=>({p:p.p,n:p.n,number:p.number??null});
@@ -152,5 +160,5 @@ const room=(()=>{
   return {...g,winner:1-g.winner,score:sw(g.score),halfScore:sw(g.halfScore),q3Score:sw(g.q3Score),poss:sw(g.poss),stats:sw(g.stats),teams:sw(g.teams),plans:sw(g.plans),
    events:g.events.map(e=>({...e,score:sw(e.score),side:e.side==null?null:1-e.side,...(e.scoredBy==null?{}:{scoredBy:1-e.scoredBy})}))}
  }
- return {create,join,leave,rename,setReady,start,claim,picks,submit,begin,advance,watched,waiting,lobby,view,detail,flip,winner,simulate,limit}
+ return {create,join,leave,rename,setUser,setReady,start,claim,picks,submit,begin,advance,watched,waiting,lobby,view,detail,flip,winner,simulate,limit}
 })();

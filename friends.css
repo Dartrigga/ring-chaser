@@ -33,3 +33,4 @@ body.playing{height:100vh;height:100dvh;display:flex;flex-direction:column;overf
 
 .nameRow{display:flex;gap:10px;margin-top:8px}.nameRow input{flex:1;min-width:0;margin:0!important}.nameRow button{white-space:nowrap}
 #nameNote{color:#ffe98b;margin:6px 0 0}#nameNote:empty{display:none}
+#screen a{color:var(--gold)}

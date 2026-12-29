@@ -31,7 +31,7 @@ function setup(){
  document.querySelectorAll('#setup select').forEach(el=>el.onchange=ready);ready()
 }
 function ready(){
- $('shareResult').hidden=true;championship.clear();$('newDraft').hidden=true;
+ $('shareResult').hidden=true;if(typeof records!=='undefined')$('savedNote').hidden=true;championship.clear();$('newDraft').hidden=true;
  pause();token++;idx=0;run=null;
  clubs=live?live.clubs:series?[null,roster.series[round]]:[$('t0').value,$('t1').value];
  $('log').innerHTML='';$('boxscore').innerHTML='';$('period').textContent='PREGAME';
@@ -71,10 +71,12 @@ function finish(){
  $('period').textContent=g.ot?'FINAL / OT':'FINAL';$('skip').disabled=true;
  $('cap').textContent=ab(w);$('distance').textContent=live?(live.round===3&&(!w||!live.mine)?'CHAMPIONS':live.mine?(w?'ELIMINATED':'ADVANCE'):'VICTORY'):series?(w?'ELIMINATED':round===3?(perfect?'PERFECT SEASON':'CHAMPIONS'):'ADVANCE'):'VICTORY';
  $('note').textContent=g.score.join(' – ');$('play').textContent='Halftime '+g.halfScore.join(' – ')+' · End Q3 '+g.q3Score.join(' – ')+' · '+(g.deficit?'Winner rallied from '+g.deficit+' down.':'Winner never trailed.');
+ if(series){career.id??=typeof records==='undefined'?undefined:records.id();(career.scores??=[])[round]=g.score}
  if(series&&w){
   career.loss={round,score:g.score};save();
   $('newDraft').hidden=false;$('skip').hidden=true
  }else if(series){career.wins=Math.max(career.wins,round+1);save()}
+ if(series&&typeof records!=='undefined')records.saveSolo(roster,career,perfect).then(ok=>{if(ok)$('savedNote').hidden=false});
  $('go').textContent=live?'Back to bracket':series?(w?'Back to Squad':round===3?'Play Again':'Next round'):'Play again';
  if(live?.round===3)championship.show(g,ab(w));
  if(series&&round===3)championship.show(g,w?clubs[1]+' '+pool[clubs[1]].team:squadName(roster));

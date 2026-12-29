@@ -1,11 +1,11 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1120">
 <link rel="icon" type="image/png" href="ring.png"><title>Ring Chaser · Choose your mode</title>
-<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="home.css">
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="home.css?v=25">
 <script>if(location.hash==='#sample')location.replace('playoffs.html#sample')</script></head>
 <body>
 <div class="arena" aria-hidden="true"></div>
 <header><nav><div class="brand"><img class="ringMark" src="ring.webp" width="44" height="44" alt=""><em>RING <span>CHASER</span></em></div>
-<div class="soundrack"><button id="music" aria-label="Background music" aria-pressed="true"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M8 5L21 2V17a4 3 0 1 1-2-2.6V7L10 9V19a4 3 0 1 1-2-2.6Z"/></svg></button><button id="fx" aria-label="Button sounds" aria-pressed="true"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M2 9H6L12 4V20L6 15H2Z"/><path d="M15 8Q19 12 15 16M18 5Q25 12 18 19" stroke="currentColor" stroke-width="2" fill="none"/></svg></button></div><button class="help" onclick="document.getElementById('guide').showModal()"><b>?</b> How to play</button></nav></header>
+<div class="soundrack"><button id="music" aria-label="Background music" aria-pressed="true"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M8 5L21 2V17a4 3 0 1 1-2-2.6V7L10 9V19a4 3 0 1 1-2-2.6Z"/></svg></button><button id="fx" aria-label="Button sounds" aria-pressed="true"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M2 9H6L12 4V20L6 15H2Z"/><path d="M15 8Q19 12 15 16M18 5Q25 12 18 19" stroke="currentColor" stroke-width="2" fill="none"/></svg></button></div><a class="help who" id="who" href="profile.html">Log in</a><button class="help" onclick="document.getElementById('guide').showModal()"><b>?</b> How to play</button></nav></header>
 <link rel="stylesheet" href="arcade.css"><main>
 <div class="intro"><div class="stars" aria-hidden="true">★ <strong>★</strong> ★</div>
 <h1>RING <span>CHASER</span></h1>
@@ -33,5 +33,6 @@
 <li>Fill seven offensive, eight defensive and two special teams slots. Select a jersey to see stats and ratings.</li></ol><p>Start playoffs after the draft. Win all four games to take the title. The 20–0 Challenge adds a fast 17-game season first. Play with Friends puts everyone in one bracket. Exhibition games leave your playoff run unchanged.</p>
 <a class="primary" href="playoffs.html">Open Playoffs</a></dialog>
 <script>
+try{const n=JSON.parse(localStorage.account||'null')?.name;if(/^\w{3,16}$/.test(n))document.getElementById('who').textContent=n}catch{}
 for(const [key,id] of [['sundaySelect','#play'],['perfectSelect','#play20']])try{let s=JSON.parse(localStorage[key]),n=Object.keys(s.roster).length;if(n||s.spin||s.year)document.querySelector(id).innerHTML=(n===17?'View roster':'Resume draft')+' <span>→</span>'}catch{}
 </script><script src="sound.js"></script></body></html>

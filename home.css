@@ -26,3 +26,8 @@ dialog{text-align:left}dialog .primary{display:block;text-align:center;margin-to
 @media(max-width:680px){nav{height:60px}.brand{font-size:21px;gap:5px}.brand svg{width:27px}.help{font-size:12px;gap:5px}.intro h1{font-size:14vw}.intro p{font-size:15px;max-width:290px;margin:10px auto}.divider{font-size:10px;margin:24px 0 15px;gap:10px}.arena{height:475px;background-size:100% 100%,130% 100%}.cards{grid-template-columns:1fr;max-width:430px;margin:auto;gap:13px}.card{display:grid;grid-template-columns:32% 1fr;text-align:left;padding:17px 14px 17px 0;column-gap:8px}.art{grid-row:1/4;width:100%;height:110px}.card h2{font-size:clamp(24px,6.6vw,34px)}.card p{margin:7px 0 12px;font-size:13px}.cta,.soon{height:37px;font-size:13px}.clash img{width:50%}.peek{margin-top:20px}.stars{font-size:11px}.stars strong{font-size:16px}}
 .help,.peek{min-height:44px}.peek{display:inline-flex;align-items:center;margin-top:15px}
 @media(max-width:680px){.cta{height:44px}.intro h1{white-space:nowrap}.card h2{font-size:clamp(21px,6.4vw,34px)}.card{grid-template-columns:30% minmax(0,1fr)}}
+
+.who{color:var(--gold);text-decoration:none;margin-left:auto;max-width:34vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:680px){.who{max-width:24vw}}
+/* The profile link takes the room, so phones show only the ? icon for How to play. */
+@media(max-width:680px){button.help{font-size:0;gap:0}button.help b{width:26px;height:26px;font-size:15px}.who{max-width:30vw;font-size:13px}}

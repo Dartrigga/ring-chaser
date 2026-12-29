@@ -24,11 +24,12 @@ function hostHears(conn,m){
  if(m.t==='hello'){
   const r=room.join(hosting,m.secret);
   if(r.error)return conn.send({t:'no',why:r.error});
+  const changed=room.setUser(hosting,r.id,m.user);
   const back=peers.get(conn)===r.id;
   for(const [c,id] of peers)if(id===r.id&&c!==conn){peers.delete(c);c.close()}
   peers.set(conn,r.id);conn.send({t:'you',id:r.id});
   // A repeat hello only means that player missed an update.
-  if(back)return conn.send({t:'view',view});
+  if(back&&!changed)return conn.send({t:'view',view});
   return publish()
  }
  const id=peers.get(conn);if(id)command(id,m,x=>conn.send(x))
@@ -83,7 +84,7 @@ function openGuest(){
  })
 }
 const tellFrame=m=>{if(scene==='draft')$('stageFrame').firstElementChild?.contentWindow?.postMessage(m,location.origin)};
-function hello(){link?.send({t:'hello',secret:me.token})}
+function hello(){link?.send({t:'hello',secret:me.token,user:cloud.account()?.name??null})}
 // Reject a malformed view instead of letting it break the page.
 function validView(v){
  return v&&Array.isArray(v.players)&&Array.isArray(v.rounds)&&Array.isArray(v.taken)&&Array.isArray(v.waiting)&&['lobby','draft','play'].includes(v.phase)&&
@@ -191,7 +192,7 @@ function entry(){
 }
 function enter(){
  $('roomBar').hidden=false;$('barCode').textContent=me.code;
- if(me.host){hosting??=read('friendsHost');if(!hosting)return quit('');openHost();publish()}
+ if(me.host){hosting??=read('friendsHost');if(!hosting)return quit('');room.setUser(hosting,me.id,cloud.account()?.name);openHost();publish()}
  else{$('screen').innerHTML='<h1>JOINING '+me.code+'…</h1>';openGuest()}
 }
 function quit(why=''){
@@ -200,7 +201,7 @@ function quit(why=''){
  notice=why;closeFrame();entry()
 }
 function people(extra){
- return '<ul class=people>'+view.players.map(p=>'<li class="'+(p.online?'':'off')+'"><span>'+squadName({teamName:p.name})+(p.host?'<small>Host</small>':'')+(p.id===me.id?'<small>You</small>':'')+(p.left?'<small>Left</small>':p.online?'':'<small>Offline</small>')+'</span>'+extra(p)+'</li>').join('')+'</ul>'
+ return '<ul class=people>'+view.players.map(p=>'<li class="'+(p.online?'':'off')+'"><span>'+squadName({teamName:p.name})+(p.user?'<small title="Has a profile">★ Profile</small>':'')+(p.host?'<small>Host</small>':'')+(p.id===me.id?'<small>You</small>':'')+(p.left?'<small>Left</small>':p.online?'':'<small>Offline</small>')+'</span>'+extra(p)+'</li>').join('')+'</ul>'
 }
 function draw(){
  if(!view||!mine())return;
@@ -234,11 +235,11 @@ function drawLobby(){
  const unready=view.players.filter(p=>!p.ready&&(!hosting||p.id!==me.id));
  const old=$('myName'),focus=old&&document.activeElement===old?[old.selectionStart,old.selectionEnd]:null;
  $('screen').innerHTML='<div class=eyebrow>PLAY WITH FRIENDS</div><div class=box><label>ROOM CODE</label><div class=bigCode>'+view.code+'</div><button id=invite class=wide>Share invite link</button></div>'+
-  '<form class=box id=nameForm><label for=myName>Your name</label><div class=nameRow><input id=myName maxlength=24 autocomplete=off placeholder="What friends will see"><button id=saveName>'+(mine().named?'Change name':'Set name')+'</button></div><p id=nameNote role=alert></p></form>'+
+  (mine().user?'<div class=box>Playing as <b>'+squadName({teamName:mine().user})+'</b>. This bracket goes on your <a href="profile.html">profile</a>.</div>':'<form class=box id=nameForm><label for=myName>Your name</label><div class=nameRow><input id=myName maxlength=24 autocomplete=off placeholder="What friends will see"><button id=saveName>'+(mine().named?'Change name':'Set name')+'</button></div><p id=nameNote role=alert></p>'+(cloud.account()?'<p>Your profile is already in this room on another device or tab.</p>':'<p><a href="profile.html?back=friends">Log in or create a profile</a> to save this bracket. Your spot is held.</p>')+'</form>')+
   '<div class=box><h2>Players · '+view.players.length+' of '+room.limit+'</h2>'+people(p=>'<b class="'+(p.ready?'':'not')+'">'+(p.ready?'✓ READY':'NOT READY')+'</b>'+(hosting&&p.id!==me.id?'<button data-kick="'+p.id+'" aria-label="Remove '+p.name+'">✕</button>':''))+
   (hosting?'<button class=primary id=begin '+(view.players.length<2||unready.length?'disabled':'')+'>'+(view.players.length<2?'Waiting for a friend':unready.length===1?'Waiting for '+unready[0].name:unready.length?'Waiting for '+unready.length+' players':'Start draft')+'</button>':'<button class=primary id=ready aria-pressed='+mine().ready+'>'+(mine().ready?'Not ready? Tap to undo':'I’m ready')+'</button><p>'+(unready.length?'The draft can start once everyone is ready.':'Everyone is ready. Waiting for the host to start.')+'</p>')+
   '</div><p>Conferences and seeds are drawn at random when the draft starts. CPU champions fill the open spots, and one always gets the top seed and the bye.</p>';
- wireName();if(focus){$('myName').focus();$('myName').setSelectionRange(...focus)}
+ if($('myName'))wireName();if(focus&&$('myName')){$('myName').focus();$('myName').setSelectionRange(...focus)}
  $('invite').onclick=async()=>{
   const url=inviteURL();
   try{
@@ -281,7 +282,18 @@ function teamRow(t,score,other,show){
  const f=teamOf(t),human=!f.y;
  return '<div class="wcTeam'+(human?' human':'')+(isMine(t)?' wcMine':'')+(show?score>other?' won':' lost':'')+'"><span class=wcSeed>#'+t.seed+'</span><img alt="" src="'+(human?'ring.webp':'helmets/'+pool[f.y].helmet+'.webp')+'"><strong>'+teamName(t)+'</strong><b>'+(show?score:'')+'</b></div>'
 }
+// Save my finished bracket once. Both players keep their own copy, and a meeting counts when the copies agree.
+function saveBracket(){
+ if(!view.run||read('friendsSaved')===view.run||!cloud.account()||mine().user?.toLowerCase()!==cloud.account().id)return;
+ const squad=read('friendsSelect'),last=view.rounds.length-1;
+ if(squad?.room!==roomKey()||!slots.every(k=>squad.roster[k]))return;
+ try{
+  const run=records.fromRoom(view,me.id,squad,r=>r<last||seen().rounds.includes(r));
+  if(run){write('friendsSaved',view.run);cloud.save(view.run,run)}
+ }catch{}
+}
 function drawBracket(){
+ saveBracket();
  const last=view.rounds.length-1,shown=r=>r<last||seen().rounds.includes(r),mineNow=myGame(last),open=shown(last);
  const label=r=>playoffs.rounds[r]+(r<2?" round":""),title=playoffs.rounds[last],g=view.rounds[last];
  let top='';

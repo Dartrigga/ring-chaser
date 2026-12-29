@@ -8,6 +8,7 @@ function openSeason(){
  const key=JSON.stringify([squad.series,squad.roster,squad.strategy,squad.def]);
  try{career=JSON.parse(localStorage[runKey])}catch{}
  if(career?.key!==key)career={key,seeds:[],wins:1};
+ if(typeof records!=='undefined')career.id??=records.id();
  career.season??={schedule:playoffs.schedule(squad.conf,squad.series),seeds:[],scores:[]};
  save()
 }
@@ -65,11 +66,14 @@ function playWeek(){
   timer=setTimeout(step,wait)
  })()
 }
+// Only finished or abandoned seasons are saved to a profile.
+function record(leaving){if(typeof records!=='undefined')records.saveSolo(squad,career,true,leaving)}
 function endWeek(){
  clearTimeout(timer);busy=false;
  const r=seasonRecord(career);
  // Stop the run at the first loss so the player can choose to redraft.
  if(r.games===seasonGames||r.firstLoss===r.games-1)auto=false;
+ if(r.games===seasonGames)record();
  result();
  if(auto)timer=setTimeout(playWeek,betweenGames)
 }
@@ -86,6 +90,7 @@ $('auto').onclick=()=>{
  $('auto').textContent=auto?'Pause':'Play all weeks'
 };
 $('newDraft').onclick=()=>{
+ record(true);
  try{localStorage.removeItem(draftKey);localStorage.removeItem(runKey)}catch{}
  location.replace(draftPage)
 };
