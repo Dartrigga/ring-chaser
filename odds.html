@@ -1,0 +1,54 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="icon" type="image/png" href="ring.png"><title>Ring Chaser · Playoff draw</title>
+<link rel=stylesheet href="style.css"><link rel=stylesheet href="arcade.css">
+<style>
+main{max-width:1060px;padding-block:26px}
+h1{margin:18px 0 8px}h2{font:30px Bar;letter-spacing:.5px}p{color:#d0ddf7;line-height:1.55;margin:8px 0 14px}
+.grid{display:grid;grid-template-columns:1fr 1.1fr;gap:22px;margin:18px 0}
+.box{border:2px solid #5159ae;border-radius:12px;background:linear-gradient(145deg,#223579,#171544);padding:20px;min-width:0;box-shadow:0 5px #090927}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,th{text-align:right;padding:11px 4px;border-bottom:1px solid #424782;font-size:14px}th:first-child,td:first-child{text-align:left}th{color:#c3cff0;font-size:12px}td b,th span{color:var(--tone)}.box .primary{margin:2px 0 8px}.yellow{font-weight:bold}summary{cursor:pointer;color:#ffdd46}details>p{font-size:14px}.fixture strong{display:block;margin-top:3px}.fixture{min-height:72px}
+.line{height:7px;display:flex;overflow:hidden;border-radius:3px;margin-top:7px}.line span{background:var(--tone)}
+small{color:#c3cff0}.legend{display:flex;gap:10px;justify-content:space-between;margin:13px 0}.legend span{color:var(--tone);font-weight:bold;font-size:13px}
+@media(max-width:800px){.grid{grid-template-columns:1fr;gap:12px}.box{padding:13px}td,th{font-size:12px;padding:9px 2px}h1{font-size:35px}.fixture{min-height:62px}}
+</style>
+<main class=rates><div class="soundrack"><button id="music" aria-label="Background music" aria-pressed="true"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M8 5L21 2V17a4 3 0 1 1-2-2.6V7L10 9V19a4 3 0 1 1-2-2.6Z"/></svg></button><button id="fx" aria-label="Button sounds" aria-pressed="true"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M2 9H6L12 4V20L6 15H2Z"/><path d="M15 8Q19 12 15 16M18 5Q25 12 18 19" stroke="currentColor" stroke-width="2" fill="none"/></svg></button></div>
+<a class=yellow href="playoffs.html">← Playoff draft</a><h1 id=headline>ROAD TO THE SUPER BOWL</h1>
+<p>Try a four-round draw. These previews leave your saved draft and opponents untouched.</p>
+<div class=grid><div class=box><h2>TEST A PLAYOFF PATH</h2>
+<div class="choices conference"><button id=AFC onclick="demo('AFC')">AFC</button><button id=NFC onclick="demo('NFC')">NFC</button></div>
+<div id=route aria-live=polite></div><button class=primary onclick="demo(conf)">Draw another path</button>
+</div><div class=box><h2>OPPONENT ODDS</h2>
+<p>These are the chances of drawing each tier across all paths. They don’t predict who wins.</p>
+<table><thead><tr><th>Round</th><th><span class=t1>T1</span></th><th><span class=t2>T2</span></th><th><span class=t3>T3</span></th><th><span class=t4>T4</span></th></tr></thead><tbody id=odds></tbody></table>
+<p>Tier 4 is the strongest quarter of each conference. You can stay in your current tier or move up. A team’s exact score may dip within a tier or when conferences switch.</p>
+<details><summary>Exact odds after each matchup</summary><div id=conditional></div><p>Within a tier, every unused champion season has the same chance. Another year of the same franchise can appear. Draft rolls are separate.</p></details>
+</div></div>
+<div class=box><h2 id=rankTitle></h2><p>We rank each conference separately by balanced roster strength. The Super Bowl uses the other conference’s rankings.</p>
+<details><summary>How teams earn their score</summary><p>Each season uses its highest-rated balanced lineup. The best remaining RB, WR or TE plays FLEX. Each defense starts one FS and one SS. Both lines count as units.</p>
+<p>Offense contributes 47%. Within offense the weights are QB 24%, RB 14%, WR 12% each, TE 9%, FLEX 10% and OL 19%. Defense contributes 47%. Within defense the weights are DL 30%, LB 10% each, CB 12% each and safety 8% each. Kicker adds 4% and punter adds 2%.</p>
+<p>We sort by the unrounded score, breaking exact ties by season with the earlier year first in ascending order. Tier 1 contains the lowest quarter. The AFC has 8, 7, 7 and 7 teams per tier. The NFC has 8, 8, 8 and 7. We use franchise conferences for pre-merger champions. No opponent gets a ratings boost.</p></details>
+<table><thead><tr><th>Champion</th><th>Tier</th><th>OFF</th><th>DEF</th><th>Score</th></tr></thead><tbody id=rankings></tbody></table></div>
+</main><script src=draftpool.js></script><script src=shared.js></script><script src=rounds.js></script><script src=sound.js></script><script>
+let conf;
+function demo(c){
+ conf=c;
+ for(const n of ['AFC','NFC'])$(n).setAttribute('aria-pressed',n===c);
+ $('route').innerHTML=routeCard(playoffs.draw(c));
+ const teams=playoffs.groups[c].flat().reverse().map(y=>playoffs.teams[y]);
+ $('rankTitle').textContent=c+' · '+teams.length+' CHAMPIONS';
+ $('rankings').innerHTML=teams.map(t=>`<tr class=t${t.tier+1}><td>${t.y} ${t.team}</td><td><b>T${t.tier+1}</b></td><td>${t.off.toFixed(1)}</td><td>${t.def.toFixed(1)}</td><td>${t.power.toFixed(2)}</td></tr>`).join('')
+}
+const pct=n=>Number((n*100).toFixed(2))+'%';
+let prev=[1];
+playoffs.paths.forEach((matrix,i)=>{
+ const total=[0,0,0,0];
+ matrix.forEach((row,j)=>{
+ if(!row)return;
+ const dist=row.map(w=>w/row.reduce((a,b)=>a+b,0));
+ dist.forEach((p,k)=>total[k]+=p*(prev[j]||0));
+ if(i)$('conditional').innerHTML+='<p><b>'+playoffs.rounds[i]+' after T'+(j+1)+'</b><br>'+dist.map((p,k)=>p?'T'+(k+1)+' · '+pct(p):'').filter(Boolean).join(' &nbsp; ')+'</p>'
+ });
+ $('odds').innerHTML+='<tr><td>'+['Wild Card','Divisional','Conference','Super Bowl'][i]+'<div class=line>'+total.map((p,k)=>'<span class=t'+(k+1)+' style="width:'+pct(p)+'"></span>').join('')+'</div></td>'+total.map((p,k)=>'<td class=t'+(k+1)+'><b>'+pct(p)+'</b></td>').join('')+'</tr>';
+ prev=total
+});
+demo('AFC')
+</script></html>

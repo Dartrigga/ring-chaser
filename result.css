@@ -1,0 +1,10 @@
+.receipt{width:min(94%,540px);margin:28px auto 64px;overflow-wrap:anywhere}
+.receipt .brand{justify-content:center;margin:0 auto 24px;font:26px Bar}
+.receipt section,#squad:not(:empty){border-radius:14px;padding:20px;margin:14px 0;background:linear-gradient(135deg,#601934,#2c1029);border:1px solid #c44676}
+.receipt h1{font-size:clamp(26px,7vw,44px);color:var(--gold);margin:8px 0 20px}
+.receipt .kicker{text-transform:uppercase;color:#94ffdb}
+#scores .stat{align-items:center;font:24px Bar}
+#scores b{font-size:32px;color:var(--gold)}
+#award:not(:empty){padding:12px 0;color:#ffe98b}
+.receipt .stat b{text-align:right}
+#squad h2{font-size:21px}

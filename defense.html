@@ -1,0 +1,29 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" href="ring.png"><title>Ring Chaser · Defensive ratings</title><link rel=stylesheet href=style.css>
+<style>
+main{max-width:920px;padding-block:24px}h1{margin:26px 0 10px}p{line-height:1.6;color:#bacbe1;margin:8px 0}section{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+input,select{font:16px DM;background:#172942;color:white;border:1px solid #465877;border-radius:8px;padding:10px;min-width:0;flex:1}input{flex-basis:200px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,th{padding:12px 4px;border-bottom:1px solid #2b3b54;text-align:center}th{position:sticky;top:0;background:#14233b;font-size:13px}td:first-child,th:first-child{text-align:left}small{display:block;color:#afc3df;margin-top:4px}td:nth-child(3){color:var(--gold);font-weight:bold} @media(max-width:550px){table{font-size:13px}th{font-size:11px}td{padding:10px 3px}h1{font-size:34px}}
+</style>
+<link rel="stylesheet" href="arcade.css"><main class="rates"><div class="soundrack"><button id="music" aria-label="Background music" aria-pressed="true"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M8 5L21 2V17a4 3 0 1 1-2-2.6V7L10 9V19a4 3 0 1 1-2-2.6Z"/></svg></button><button id="fx" aria-label="Button sounds" aria-pressed="true"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M2 9H6L12 4V20L6 15H2Z"/><path d="M15 8Q19 12 15 16M18 5Q25 12 18 19" stroke="currentColor" stroke-width="2" fill="none"/></svg></button></div><a href="playoffs.html" class=yellow>← Playoff draft</a><h1>DEFENSIVE RATINGS</h1>
+<p>CB · Cornerback &nbsp; FS · Free safety &nbsp; SS · Strong safety &nbsp; LB · Linebacker</p>
+<p>* indicates a game assignment. The roster listed a generic or side-specific safety, or the player’s role differed from the listing. Both slots accept either safety.</p>
+<details><summary>Linebacker V2.0 methodology</summary>
+<p>We compare starters and reserves separately in each season. Starting at least half the schedule qualifies a player as a starter. Playoff performance contributes up to 20%. Run support counts for 55% and coverage for 45%. Early seasons rely on starts, interceptions and team results. From 1999 the formula also uses tackles, tackles for loss, passes defended and forced fumbles.</p>
+<p>When advanced data is available from 2018 onward, run support uses tackle rate (30%), tackles for loss per snap (25%) and avoiding missed tackles (45%). Coverage uses yards, completions and touchdowns allowed per target (45%, 20%, 15%), plus passes defended and interception or forced fumble rates (10% each). These rates are smoothed for small samples.</p>
+<p>Advanced ratings combine 75% of the blend with 25% of its peer score (60 + 39 × percentile fraction). Other seasons use the blend directly. Reliability reaches 100% at 850 combined defensive snaps since 2012, or 65% of a season in appearances earlier. Since 2012, limited snaps reduce the portion of a starter’s composite above 79.5. They never increase the base rating. Reserves use a lower base and up to six points for starts. Honors are added before rounding.</p>
+<p>For 2023 Leo Chenal, 89.24 run support and 79.63 coverage give 84.92. His 90.32nd percentile among 62 starters produces 95.23 on the peer scale. The new composite is 87.50. His 443 regular-season and 80 postseason snaps give 61.53% reliability and an 84 overall.</p></details>
+<p><a class=yellow href="lb-v2.html">Linebackers · final comparison ↗</a> &nbsp; <a class=yellow href="cb-v2.html">Cornerbacks · V2 final ↗</a> &nbsp; <a class=yellow href="s-v2.html">Safeties · V2 final ↗</a></p><p>FS uses 25% run support and 75% coverage. SS uses 45% and 55%. CB uses 15% and 85%. Ronnie Lott uses calculated ratings at CB and a fixed 99 at FS.</p><section><select id="pos" aria-label="Position"><option value="S">Safeties</option><option>FS</option><option>SS</option><option>CB</option><option>LB</option></select>
+<select id="scope" aria-label="Player pool"><option value="">All eligible</option><option value="draft">Draft pool</option></select>
+<input id="search" type="search" placeholder="Player, team or year" aria-label="Search players"></section>
+<p id="count" aria-live="polite"></p>
+<table><thead><tr><th>Player / season</th><th>Pos</th><th>OVR</th><th>Run</th><th>Pass</th></tr></thead><tbody id="rows"></tbody></table></main>
+<script>
+const el=id=>document.getElementById(id);
+function display(data){
+const pos=el('pos').value,q=el('search').value.trim().toLowerCase();
+const list=data.filter(r=>(pos==='S'?['FS','SS'].includes(r[2]):r[2]===pos)&&(!el('scope').value||r[7])&&[r[0],r[1],r[3]].join(' ').toLowerCase().includes(q));
+el('count').textContent=list.length+' seasons · '+list.filter(r=>r[7]).length+' draftable';
+el('rows').innerHTML=list.map(([y,t,k,n,v,a,b,inPool,role,assigned,starts,snaps])=>'<tr><td>'+n+'<small>'+y+' '+t+(inPool?'':' · Outside draft pool')+'</small><small>'+(k==='LB'?starts+' starts'+(snaps==null?'':' · '+snaps+' snaps'):assigned?'Listed as '+role:'')+'</small></td><td>'+k+(assigned?'*':'')+'</td><td>'+v+'</td><td>'+a+'</td><td>'+b+'</td></tr>').join('')
+}
+fetch('defenders.json').then(r=>r.json()).then(data=>{display(data);document.querySelector('section').oninput=()=>display(data)}).catch(()=>el('count').textContent='Unable to load ratings. Reload to retry.')
+</script><script src="sound.js"></script></html>

@@ -1,0 +1,38 @@
+main{max-width:930px;margin:auto;padding-bottom:50px}button:not(.primary):not(#fx):not(#music){cursor:pointer;color:white;font-weight:bold;background:#8c1b43;padding:10px 13px;border:1px solid #ea52a4;border-radius:8px;min-height:44px}button.on{background:#ffe455!important;color:#391328!important}button:disabled{opacity:.55}.tabs,.controls{display:flex;gap:10px;margin:12px 0}.tabs button,.controls .primary{flex:1;margin:0;font-size:17px}#board,.stats,.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}#board>div{display:flex;align-items:center;gap:6px;justify-content:space-between;background:#31101c;padding:8px;border-radius:8px;font:24px Bar}#board b{font:48px Bar;color:#ffe455}#board img{width:24%}#stage{height:225px}#distance{font-size:clamp(28px,5vw,45px)}#play{min-height:42px;font-size:16px}#log{max-height:460px;overflow:auto}#log>div{padding:12px 0;border-top:1px solid #ba2376;font-size:14px}#log b,#log strong{color:#dbfc62}#log strong{float:right}#log small{margin:4px 0}#setup{margin-top:10px}.tiles>div{padding:15px;border:1px solid #e52e91;background:#501b2e;border-radius:10px}.tiles b{display:block;font:38px Bar;color:#ffe669}#review table{font-variant-numeric:tabular-nums;font-size:15px}td:first-child,th:first-child{text-align:left}.stats section{margin:0}.stats p{border-bottom:1px solid #b32256;padding:6px 0}.stats b{color:#fff}.stats small{margin:2px 0}#review h2{margin-bottom:10px}.scroll{overflow:auto}.club{display:block}#setup .tiles{margin-top:0}.controls #go{min-height:48px}.call{font:18px Bar}.tiles>div{min-width:0}
+@media(max-width:650px){.stats{grid-template-columns:1fr}#board>div{flex-direction:column;font-size:19px;gap:0}#board img{width:60px}#board b{font-size:37px}.tiles>div{padding:9px;font-size:13px}.tiles b{font-size:31px}#review table{font-size:12px}.tabs button{font-size:14px}.call{font-size:14px}#stage{height:178px}.controls .primary{font-size:16px}}
+#board{position:relative;top:0}#live[hidden],#review[hidden]{display:none}
+#review .oddsline{display:grid;grid-template-columns:52px 1fr 70px;align-items:center;gap:10px;margin:16px 0;font-variant-numeric:tabular-nums}#review .oddsline b{text-align:right;color:#7bf6eb}.track5{height:14px;position:relative;background:#351225;border-radius:3px}.track5 i,.track5 u{position:absolute;height:100%;border-radius:3px;background:#4be2d2}.track5 u{background:#f9d25142;border:1px solid #f9d251;top:-5px;height:24px}.track5 em{position:absolute;border:2px solid white;background:#a24dea;width:11px;height:11px;border-radius:100%;top:2px;transform:translateX(-50%)}#review .legend5{color:#ffe178}#review .pick5{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.pick5 select{flex:1;min-width:115px}#review .pick5 label{flex:1;color:#dbfc62;font-size:13px}#review .sub5{padding:10px;background:#3b1429;border-radius:6px}#review .sub5 b{color:#6df5cf}@media(max-width:520px){.tabs button:not(.primary):not(#fx):not(#music){padding:6px;font-size:13px}.tabs{gap:5px}#review .oddsline{font-size:13px;grid-template-columns:45px 1fr 56px}}
+#review .seasonLink{color:#ffdf5b;text-decoration:underline;text-underline-offset:3px}#review summary{cursor:pointer;color:var(--cyan);padding:10px 0}#review .oddsline b,.up{color:#b8ff72}.track5 i{background:#b8ff72}.track5 em{background:#fff;border-color:#ff4f81}#plot5 td:last-child{font-weight:bold;color:#caff72}
+@media(max-width:540px){#review td,#review th{padding:7px 3px}#review h2{font-size:19px}.tabs{margin-top:18px}}
+#confetti,.victory-cup{display:none}
+#stage.champion{height:clamp(220px,33vh,310px);justify-content:center;flex-direction:column;border:2px solid #ffdc47;background:radial-gradient(ellipse at 50% 35%,#c22770 0%,#611250a8 48%,#220d3ede 85%),url(arena.svg) center/cover}
+#stage.champion:before{inset:0;border:0;background:repeating-conic-gradient(from 10deg at 50% 40%,#ffeb9712 0deg 9deg,transparent 9deg 18deg)}
+.champion #confetti{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.champion .victory-cup{display:block;position:relative;height:47%;max-width:68%;filter:drop-shadow(0 4px 14px #ffbf4277)}
+.champion .call{position:relative;max-width:100%;text-align:center;gap:2px}
+.champion #cap{letter-spacing:.22em}.champion #distance{font-size:clamp(30px,8vw,62px);color:#ffe060}
+.champion #note{letter-spacing:.08em;font:700 14px monospace}
+#mvp:not([hidden]){display:flex;align-items:center;gap:14px;padding:14px;background:linear-gradient(115deg,#632039,#2a1128 70%);border:1px solid #ffc640;border-radius:10px;margin-top:12px}
+#mvp small{font:bold 12px monospace;letter-spacing:.16em;color:#ffda4c}
+#mvp h3{font:clamp(24px,5vw,36px)/1.1 Bar;margin:3px 0;text-transform:uppercase}
+.award-medal{border:3px double #fff1af;box-shadow:0 3px #bf6119,inset 0 0 0 3px #dd7e1b;background:linear-gradient(135deg,#fff3b1,#ffbe29);font-size:27px;color:#6f193c;width:46px;height:46px;flex:none;display:grid;place-items:center;border-radius:50%}
+.mvp-team{font-size:14px;color:#ffcacf}.mvp-line{display:flex;flex-wrap:wrap;gap:5px 14px;font-size:14px;margin-top:7px}.mvp-line b{color:#92ffdf}
+@media(prefers-reduced-motion:no-preference){.champion .victory-cup{animation:liftCup .8s cubic-bezier(.22,1.5,.39,1)}#mvp:not([hidden]){animation:awardIn .45s ease-out}}
+@keyframes liftCup{from{opacity:0;transform:translateY(42%) scale(.45) rotate(-12deg)}to{opacity:1;transform:none}}
+@keyframes awardIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+#newDraft[hidden],.controls #skip[hidden]{display:none}
+#newDraft:not([hidden]){display:block;width:100%;margin:14px 0 0}
+#newDraft:not([hidden])+.controls #go{background:#431635;color:#ffe2f2;border:1px solid #e84f95;box-shadow:none}
+#board>div{min-width:0;overflow-wrap:anywhere;text-align:center}
+#board b{flex:none}
+#shareResult[hidden]{display:none}
+#shareResult{width:100%;margin:0 0 8px}
+#shareDialog{width:min(92vw,440px);padding:20px}
+#shareDialog h2{color:var(--gold)}
+#shareScore,#shareStatus{line-height:1.4;overflow-wrap:anywhere}
+#shareStatus{font-size:14px;color:#ffd9db}
+.shareGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.shareGrid a{display:grid;place-items:center;background:#8c1b43;border:1px solid #ea52a4;border-radius:8px;min-height:44px;font-weight:bold;color:white}
+#shareLink{width:100%;margin:12px 0 8px;padding:10px;border:1px solid #c84b80;border-radius:8px;background:#230f22;color:#fff;font:16px DM,sans-serif}
+#copyResult{width:100%}

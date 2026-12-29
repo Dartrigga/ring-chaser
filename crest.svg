@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 106">
+<defs>
+<linearGradient id="hide" x2="0" y2="1"><stop stop-color="#ff9e45"/><stop offset=".46" stop-color="#e64b16"/><stop offset=".55" stop-color="#a3230b"/><stop offset=".9" stop-color="#69101c"/><stop offset="1" stop-color="#ed5024"/></linearGradient>
+<linearGradient id="silver"><stop stop-color="#647396"/><stop offset=".22" stop-color="#fff"/><stop offset=".45" stop-color="#cad7eb"/><stop offset=".53" stop-color="#7986a6"/><stop offset=".81" stop-color="#eefaff"/><stop offset="1" stop-color="#9baccf"/></linearGradient>
+<path id="ball" d="M10 53 Q110 -27 210 53 Q110 133 10 53Z"/>
+<clipPath id="trim"><use href="#ball"/></clipPath>
+<path id="handle" d="M88 26H71Q73 51 98 54" fill="none"/>
+<path id="star" d="M0 -9L2 -2 10 0 2 2 0 10 -2 2 -10 0 -2 -2Z"/>
+</defs>
+<g stroke-linejoin="round"><use href="#ball" stroke="#071433" stroke-width="17"/><use href="#ball" stroke="#ffdf56" stroke-width="10"/><use href="#ball" fill="url(#hide)" stroke="#171537" stroke-width="5"/>
+<g clip-path="url(#trim)" fill="none"><path d="M48 18Q21 53 48 88M172 18Q199 53 172 88" stroke="#fff5cd" stroke-width="11"/>
+<path d="M6 53Q110 25 214 53" stroke="#5c1121" stroke-width="4"/><path d="M47 44L70 41M50 38L52 48M58 36L60 46M66 35L68 45M150 41L173 44M153 35L151 45M161 36L159 46M169 38L167 48" stroke="#fff2d1" stroke-width="4"/></g>
+<g stroke="#071433" stroke-width="10"><use href="#handle"/><use href="#handle" transform="translate(220) scale(-1 1)"/></g>
+<g stroke="#eaf6ff" stroke-width="5"><use href="#handle"/><use href="#handle" transform="translate(220) scale(-1 1)"/></g>
+<g stroke="#091330" stroke-width="4" fill="url(#silver)"><path d="M103 55H117L120 72 131 78V84H89V78L100 72Z"/><path d="M82 16H138Q136 57 110 64Q84 57 82 16Z"/><path d="M80 13H140V21H80ZM85 81H135L139 91H81Z"/></g>
+<path d="M110 26L113 34 122 35 115 41 117 50 110 45 103 50 105 41 98 35 107 34Z" fill="#253257"/><g fill="white"><use href="#star" x="86" y="14"/><use href="#star" x="141" y="56"/></g></g></svg>

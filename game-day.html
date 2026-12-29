@@ -1,0 +1,29 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1120"><link rel="icon" type="image/png" href="ring.png"><title>Ring Chaser • Game day</title>
+<link rel=stylesheet href="style.css">
+<header><nav><a href="./" aria-label="Ring Chaser home" class=brand><img class="ringMark" src="ring.webp" width="44" height="44" alt=""><em>RING <span>CHASER</span></em></a><div class=links><div class="soundrack"><button id="music" aria-label="Background music" aria-pressed="true"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M8 5L21 2V17a4 3 0 1 1-2-2.6V7L10 9V19a4 3 0 1 1-2-2.6Z"/></svg></button><button id="fx" aria-label="Button sounds" aria-pressed="true"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M2 9H6L12 4V20L6 15H2Z"/><path d="M15 8Q19 12 15 16M18 5Q25 12 18 19" stroke="currentColor" stroke-width="2" fill="none"/></svg></button></div><a href="playoffs.html">Draft</a></div></nav></header>
+<link rel=stylesheet href="arcade.css"><link rel=stylesheet href="matchups.css"><link rel=stylesheet href=day.css><main>
+<div class=top><div><div class=eyebrow>PLAYOFFS / V5.5A</div><h1>GAME DAY</h1></div></div>
+<div id=live>
+<div class=split><h2 id=kind>Exhibition</h2><button id=switcher>Playoff run</button></div>
+<div id=setup></div>
+<section class=box>
+<div class=split><span id=period class=kicker></span><button id=speed>Speed ×1.5</button></div>
+<div id=board></div>
+<div id=stage><canvas id=confetti aria-hidden=true></canvas><img class=victory-cup src="cup.svg" alt=""><canvas id=dancer width=640 height=460 aria-hidden=true></canvas><div class=call><div id=cap></div><strong id=distance></strong><div id=note></div></div></div>
+<section id=mvp hidden aria-live=polite></section><p id=play aria-live=polite></p>
+<button class=primary id=newDraft hidden>Draft Again?</button>
+<div class=controls><button class=primary id=go>Kick off</button><button id=skip>Final score</button></div>
+<button id=shareResult hidden>Share Results</button>
+</section>
+<div id=boxscore></div><section class=box><h2>Drive log</h2><div id=log></div></section>
+</div>
+
+</main><dialog id="shareDialog" aria-labelledby="shareTitle">
+<button class=x aria-label="Close" onclick="document.getElementById('shareDialog').close()">×</button>
+<h2 id="shareTitle">Share Results</h2><p id="shareScore"></p>
+<div class="shareGrid"><button id="sendMessages">iMessage</button><button id="sendGroup">GroupMe</button>
+<a id="sendWA" target="_blank" rel="noopener noreferrer">WhatsApp</a><a id="sendX" target="_blank" rel="noopener noreferrer">X</a></div>
+<input aria-label="Result link" readonly id="shareLink"><button id="copyResult">Copy Link</button>
+<p role="status" id="shareStatus"></p></dialog>
+
+<script src=draftpool.js></script><script src=shared.js></script><script src=rounds.js></script><script src=match.js></script><script src=drives.js></script><script src=full.js></script><script src=sound.js></script><script src=shadows.js></script><script src=touchdown.js></script><script src=profiles.js></script><script src=postgame.js></script><script src=championship.js></script><script src=share.js></script><script src=day.js></script>
