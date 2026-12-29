@@ -33,6 +33,6 @@
 <li>Fill seven offensive, eight defensive and two special teams slots. Select a jersey to see stats and ratings.</li></ol><p>Start playoffs after the draft. Win all four games to take the title. The 20–0 Challenge adds a fast 17-game season first. Play with Friends puts everyone in one bracket. Exhibition games leave your playoff run unchanged.</p>
 <a class="primary" href="playoffs.html">Open Playoffs</a></dialog>
 <script>
-try{const n=JSON.parse(localStorage.account||'null')?.name;if(/^\w{3,16}$/.test(n))document.getElementById('who').textContent=n}catch{}
+try{const n=JSON.parse(localStorage.account||'null')?.name;if(n&&/^\w{3,16}$/.test(n))document.getElementById('who').textContent=n}catch{}
 for(const [key,id] of [['sundaySelect','#play'],['perfectSelect','#play20']])try{let s=JSON.parse(localStorage[key]),n=Object.keys(s.roster).length;if(n||s.spin||s.year)document.querySelector(id).innerHTML=(n===17?'View roster':'Resume draft')+' <span>→</span>'}catch{}
 </script><script src="sound.js"></script></body></html>
