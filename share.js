@@ -1,6 +1,7 @@
 // Self-contained result snapshots. Never send a future opponent or a game seed.
 function shareSnapshot(){
  const data={name:ab(0),opponent:ab(1),score:run.score,round:series?round:4};
+ if(live){data.round=live.round;data.friends=true;if(live.round===3)data.mvp=championship.mvp(run)?.player.n}
  if(series){
   if(perfect)data.perfect=true;
   data.squad=slots.map(k=>{
@@ -18,7 +19,7 @@ function shareURL(data){
 }
 function openShare(){
  const data=shareSnapshot(),url=shareURL(data);
- const title='Ring Chaser · '+(data.perfect?'20–0 Challenge · ':'')+(playoffs.rounds[data.round]||'Exhibition');
+ const title='Ring Chaser · '+(data.perfect?'20–0 Challenge · ':data.friends?'Play with Friends · ':'')+(playoffs.rounds[data.round]||'Exhibition');
  const text=data.name+' '+data.score[0]+'–'+data.score[1]+' '+data.opponent+' · '+title;
  const status=$('shareStatus'),link=$('shareLink');
  link.value=url;

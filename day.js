@@ -1,9 +1,11 @@
 function panel(title,s){return '<section class=box><h2>'+title+'</h2>'+s+'</section>'}
-let roster,series=false,round=0,run,clubs,idx=0,playing=false,timer,delay=1100,token=0,career;
-try{const s=JSON.parse(localStorage[draftKey]);if(s.series?.length===4&&slots.every(k=>s.roster[k]?.p))roster=s}catch{}
+let roster,series=false,round=0,run,clubs,idx=0,playing=false,timer,delay=1100,token=0,career,live;
+// Play with Friends hands over one finished game from the host. This page only plays it back.
+if(friends)try{live=JSON.parse(sessionStorage.friendsGame)}catch{}
+try{const s=JSON.parse(saves()[draftKey]);if(!friends&&s.series?.length===4&&slots.every(k=>s.roster[k]?.p))roster=s}catch{}
 if(roster){
  const key=JSON.stringify([roster.series,roster.roster,roster.strategy,roster.def]);
- try{career=JSON.parse(localStorage[runKey])}catch{}
+ try{career=JSON.parse(saves()[runKey])}catch{}
  if(career?.key!==key)career={key,seeds:[],wins:perfect?1:0};
  round=Math.min(3,career.wins);series=location.hash==='#playoffs'
 }
@@ -17,6 +19,11 @@ function opponentPlans(){
 }
 function setup(){
  pause();token++;run=null;idx=0;
+ if(live){
+  $('kind').textContent=playoffs.rounds[live.round];$('switcher').hidden=true;
+  $('setup').innerHTML='<p>'+live.names.map((n,i)=>n+' · '+plans[live.game.plans[i][0]]+' · '+defPlans[live.game.plans[i][1]]).join('<br>')+'</p>';
+  return ready()
+ }
  $('kind').textContent=series?playoffs.rounds[round]+(perfect?' · '+(16+round)+'–0':''):'Exhibition';
  $('switcher').textContent=series?'Exhibition':career?.loss?'Back to Squad':roster?'My playoff run':'Draft a team';
  const choices=years.slice().reverse().map(y=>[y,y+' '+pool[y].team]);
@@ -26,14 +33,15 @@ function setup(){
 function ready(){
  $('shareResult').hidden=true;championship.clear();$('newDraft').hidden=true;
  pause();token++;idx=0;run=null;
- clubs=series?[null,roster.series[round]]:[$('t0').value,$('t1').value];
+ clubs=live?live.clubs:series?[null,roster.series[round]]:[$('t0').value,$('t1').value];
  $('log').innerHTML='';$('boxscore').innerHTML='';$('period').textContent='PREGAME';
- $('cap').textContent='RING CHASER';$('distance').textContent='KICKOFF';$('note').textContent=series?playoffs.rounds[round]:'Neutral field';
+ $('cap').textContent='RING CHASER';$('distance').textContent='KICKOFF';$('note').textContent=live?playoffs.rounds[live.round]:series?playoffs.rounds[round]:'Neutral field';
  $('play').textContent='Watch each drive or jump to the final score.';$('go').textContent='Kick off';$('skip').disabled=false;board([0,0])
 }
-function ab(i){const y=clubs[i];return y?y+' '+pool[y].ab:squadName(roster)}
+function ab(i){if(live)return live.names[i];const y=clubs[i];return y?y+' '+pool[y].ab:squadName(roster)}
 function board(scores){$('board').innerHTML=clubs.map((y,i)=>'<div><img alt="" src="'+(y?'helmets/'+pool[y].helmet+'.webp':'ring.webp')+'">'+ab(i)+'<b>'+scores[i]+'</b></div>').join('')}
 function start(){
+ if(live){run={...live.game,neutral:!live.mine};return}
  const teams=clubs.map(y=>y?playoffs.teams[y].lineup:slots.map(k=>roster.roster[k].p));
  let rand=Math.random;
  if(series){
@@ -51,7 +59,7 @@ function start(){
  run=football(teams,series?[+roster.strategy,1]:[+$('o0').value,+$('o1').value],series?[+roster.def,1]:[+$('d0').value,+$('d1').value],rand,rand()<.5?0:1);
  run.teams=teams
 }
-function save(){try{localStorage[runKey]=JSON.stringify(career)}catch{}}
+function save(){try{saves()[runKey]=JSON.stringify(career)}catch{}}
 function pause(){clearTimeout(timer);playing=false;if(run&&idx<run.events.length)$('go').textContent='Resume'}
 function time(e){return (e.period<5?'Q'+e.period:'OT'+(e.period-4))+' · '+Math.floor(e.seconds/60)+':'+String(e.seconds%60).padStart(2,'0')}
 function row(e){
@@ -61,13 +69,14 @@ function finish(){
  pause();const g=run,w=g.winner; $('shareResult').hidden=false;
  board(g.score);$('log').innerHTML=g.events.slice().reverse().map(row).join('');
  $('period').textContent=g.ot?'FINAL / OT':'FINAL';$('skip').disabled=true;
- $('cap').textContent=ab(w);$('distance').textContent=series?(w?'ELIMINATED':round===3?(perfect?'PERFECT SEASON':'CHAMPIONS'):'ADVANCE'):'VICTORY';
+ $('cap').textContent=ab(w);$('distance').textContent=live?(live.round===3&&(!w||!live.mine)?'CHAMPIONS':live.mine?(w?'ELIMINATED':'ADVANCE'):'VICTORY'):series?(w?'ELIMINATED':round===3?(perfect?'PERFECT SEASON':'CHAMPIONS'):'ADVANCE'):'VICTORY';
  $('note').textContent=g.score.join(' – ');$('play').textContent='Halftime '+g.halfScore.join(' – ')+' · End Q3 '+g.q3Score.join(' – ')+' · '+(g.deficit?'Winner rallied from '+g.deficit+' down.':'Winner never trailed.');
  if(series&&w){
   career.loss={round,score:g.score};save();
   $('newDraft').hidden=false;$('skip').hidden=true
  }else if(series){career.wins=Math.max(career.wins,round+1);save()}
- $('go').textContent=series?(w?'Back to Squad':round===3?'Play Again':'Next round'):'Play again';
+ $('go').textContent=live?'Back to bracket':series?(w?'Back to Squad':round===3?'Play Again':'Next round'):'Play again';
+ if(live?.round===3)championship.show(g,ab(w));
  if(series&&round===3)championship.show(g,w?clubs[1]+' '+pool[clubs[1]].team:squadName(roster));
  $('boxscore').innerHTML='<div class=stats>'+g.stats.map((s,i)=>panel(ab(i),'<b>'+g.poss[i]+' possessions</b>'+Object.entries(s).map(([slot,stats])=>'<p><b>'+g.teams[i][slot].n+'</b><small>'+Object.entries(stats).map(([k,v])=>v+' '+k).join(' · ')+'</small></p>').join(''))).join('')+'</div><small>Yards credit successful series to one runner or receiver. These are simplified simulation stats.</small>'
 }
@@ -92,9 +101,9 @@ async function tick(){
 function restartDraft(){
    try{
     // Only clear this run. Another tab may already have started a new draft.
-    const saved=JSON.parse(localStorage[draftKey]||'null');
-    if(saved&&JSON.stringify([saved.series,saved.roster,saved.strategy,saved.def])===career.key)localStorage.removeItem(draftKey);
-    if(JSON.parse(localStorage[runKey]||'null')?.key===career.key)localStorage.removeItem(runKey)
+    const saved=JSON.parse(saves()[draftKey]||'null');
+    if(saved&&JSON.stringify([saved.series,saved.roster,saved.strategy,saved.def])===career.key)saves().removeItem(draftKey);
+    if(JSON.parse(saves()[runKey]||'null')?.key===career.key)saves().removeItem(runKey)
    }catch{}
    location.replace(draftPage)
 }
@@ -102,6 +111,7 @@ $('newDraft').onclick=restartDraft;
 $('go').onclick=()=>{
  if(playing){pause();return}
  if(run&&idx===run.events.length){
+  if(live)return tellRoom({ring:'done'});
   if(series&&round===3&&!run.winner){
    return restartDraft()
   }
@@ -122,11 +132,16 @@ $('speed').onclick=()=>{
 };
 $('skip').onclick=()=>{if(!run)start();idx=run.events.length;finish()};
 $('switcher').onclick=()=>{if(!roster||(!series&&career?.loss)){location.href=draftPage;return}series=!series;setup()};
+if(friends){
+ document.documentElement.classList.add('inRoom');
+ document.querySelector('.eyebrow').textContent='PLAY WITH FRIENDS / PLAYOFFS'
+}
 if(perfect){
  document.querySelector('.eyebrow').textContent='20–0 CHALLENGE / PLAYOFFS';
  document.querySelector('.links>a').href=draftPage
 }
-if(perfect&&(!roster||series&&seasonRecord(career).wins<seasonGames))location.replace(roster?'season.html':draftPage);
+if(friends&&!live)tellRoom({ring:'done'});
+else if(perfect&&(!roster||series&&seasonRecord(career).wins<seasonGames))location.replace(roster?'season.html':draftPage);
 else if(series&&career.loss)location.replace(draftPage);
 else setup();
 window.addEventListener?.('pageshow',e=>{if(e.persisted&&series)location.reload()});

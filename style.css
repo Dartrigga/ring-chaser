@@ -111,3 +111,10 @@ details summary{padding:14px 0;cursor:pointer;color:var(--gold);font-weight:700}
 .defstats thead{color:var(--gold)}
 #details summary{cursor:pointer;padding:8px 0}
 .brand .ringMark{display:block;object-fit:contain;width:clamp(34px,6vw,48px);height:auto;flex:none;filter:drop-shadow(0 2px 1px #200a25)}
+
+/* Draft and game-day pages while embedded in a friends room. */
+.inRoom header .links>:not(.soundrack):not([onclick="rules()"]),.inRoom footer,.inRoom #reset{display:none!important}
+.inRoom header .brand{pointer-events:none}
+.seatLine{font-size:16px}.seatLine b{color:var(--gold)}
+.row.gone{opacity:.45}.row.gone .name{font-style:italic}
+.tooLate{color:#ffe98b!important;font-weight:700}

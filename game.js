@@ -1,5 +1,5 @@
-try{state=JSON.parse(localStorage[draftKey])}catch{}
-function fresh(){preview=false;state={conf:null,def:1,strategy:1,seen:[],left:1,rerollLimit:1,roster:{},year:null}}
+try{state=JSON.parse(saves()[draftKey])}catch{} if(friends&&state?.room!==seat().room)state=null;
+function fresh(){preview=false;state={conf:null,def:1,strategy:1,seen:[],left:1,rerollLimit:1,roster:{},year:null};if(friends)Object.assign(state,{conf:seat().conf,room:seat().room,teamName:seat().name})}
 if(!state)fresh();state.def??=1;if(state.rerollLimit!==1){state.left=state.left===3?1:0;state.rerollLimit=1}
 // Refresh any line picked before the full V3 pool shipped, keeping the rest of the draft.
 if(state.roster.OL) state.roster.OL.p=pool[state.roster.OL.y].players.find(p=>p.p==='OL');
@@ -16,7 +16,7 @@ for(const z of prior){
 for(const z of Object.values(state.roster))if(['LB','CB','FS','SS'].includes(z.p.p))z.p=allPlayers(z.y).find(a=>a.p===z.p.p&&a.n===z.p.n)||z.p;
 const players=y=>pool[y].players,eligible=(p,k)=>isSafety(k)?isSafety(p.p):k==='FLEX'?['RB','TE','WR'].includes(p.p):k.startsWith(p.p),available=(p)=>(isSafety(p.p)?[p.p,p.p==="FS"?"SS":"FS"]:slots).filter(k=>!state.roster[k]&&eligible(p,k)),value=p=>p.plans?.[p.defense?state.def:state.strategy]??p.o,random=a=>a[Math.floor(Math.random()*a.length)],countPicks=()=>Object.keys(state.roster).length;
 function options(same=false){return years.filter(y=>(!same||y!==state.year&&pool[y].fr===pool[state.year].fr)&&players(y).some(p=>available(p).length&&!picked(p)))}
-function picked(p){return !['OL','DL'].includes(p.p)&&Object.values(state.roster).some(r=>r.p.n===p.n&&!(p.n==='Don Chandler'&&p.p!==r.p.p))}
+function picked(p){return takenName(p)!=null||!['OL','DL'].includes(p.p)&&Object.values(state.roster).some(r=>r.p.n===p.n&&!(p.n==='Don Chandler'&&p.p!==r.p.p))}
 const calls=['Down','Set','Here we go!'];
 function reels(){
  return `<div class="reels" aria-hidden="true"><div><label>TEAM</label><div class="window" id="club"></div></div><div><label>YEAR</label><div class="window" id="season"></div></div></div>`
@@ -74,13 +74,13 @@ function animateRoll(){
  }
  frame()
 }
-function take(i,k){if(state.spin||!state.year)return;const p=players(state.year)[i];if(!state.offer?.includes(i)||!p||picked(p)||!available(p).includes(k))return;
+function take(i,k){if(state.spin||!state.year)return;const p=players(state.year)[i];if(!state.offer?.includes(i)||!p||picked(p)||!available(p).includes(k))return;if(friends)return claim(i,k);
  state.roster[k]={p,y:state.year};state.year=null;delete state.offer;
  render()}
 function show(html){$('details').innerHTML=html;if(!$('pop').open)$('pop').showModal()}
 function reset(){if(preview)return sample();if(!state.spin&&!state.seen.length){fresh();render();return}
  show('<h2>Restart draft?</h2><p>Your current picks will be cleared. You’ll get one new reroll.</p><button class=primary onclick="fresh();render();$(\'pop\').close()">Restart draft</button>')}
-function rules(){if(perfect)return perfectRules();show(`<h2>How to play</h2><ol><li>Choose AFC or NFC for the first three rounds. The Super Bowl draws from the opposite conference. Stack the Box brings the strong safety closer to the line to defend the run. Lock Down drops the secondary deeper to defend the pass. Your gameplans and conference lock when you roll.</li><li>Press Roll for each pick. The first roll takes three seconds with “Down, Set, Here we go!” Later rolls and rerolls take 1.5 seconds with “Here we go!” Choose from all players and units in that season’s draft pool who fit an open slot. Select an open slot next to your pick. FLEX accepts a running back, receiver or tight end. Each line takes one slot. Pass rushers are included in the defensive line. FS means free safety and SS means strong safety. Each player’s primary role appears first. You can still pair any two safeties.</li><li>Use your one reroll per draft to draw another title season from the same franchise, including one you’ve already seen. On ordinary rolls, each previously seen season has one-tenth the weight of an unseen season. Each player can be selected once. Don Chandler may fill separate kicking and punting roles.</li><li>Fill all 17 slots. Select a jersey to inspect the player. Your bracket shows Wild Card matchups and the first-round bye. Win to reveal each new opponent. Opponents gain 3, 4, 6 and 7 rating points respectively from Wild Card through Super Bowl. Both teams’ form varies each game.</li></ol><a class=yellow href="ratings.html" target="_blank">Compare all three OL versions ↗</a><p><a href="odds.html" class=yellow>Explore playoff odds →</a></p>`)}
+function rules(){if(perfect)return perfectRules();if(friends)return friendsRules();show(`<h2>How to play</h2><ol><li>Choose AFC or NFC for the first three rounds. The Super Bowl draws from the opposite conference. Stack the Box brings the strong safety closer to the line to defend the run. Lock Down drops the secondary deeper to defend the pass. Your gameplans and conference lock when you roll.</li><li>Press Roll for each pick. The first roll takes three seconds with “Down, Set, Here we go!” Later rolls and rerolls take 1.5 seconds with “Here we go!” Choose from all players and units in that season’s draft pool who fit an open slot. Select an open slot next to your pick. FLEX accepts a running back, receiver or tight end. Each line takes one slot. Pass rushers are included in the defensive line. FS means free safety and SS means strong safety. Each player’s primary role appears first. You can still pair any two safeties.</li><li>Use your one reroll per draft to draw another title season from the same franchise, including one you’ve already seen. On ordinary rolls, each previously seen season has one-tenth the weight of an unseen season. Each player can be selected once. Don Chandler may fill separate kicking and punting roles.</li><li>Fill all 17 slots. Select a jersey to inspect the player. Your bracket shows Wild Card matchups and the first-round bye. Win to reveal each new opponent. Opponents gain 3, 4, 6 and 7 rating points respectively from Wild Card through Super Bowl. Both teams’ form varies each game.</li></ol><a class=yellow href="ratings.html" target="_blank">Compare all three OL versions ↗</a><p><a href="odds.html" class=yellow>Explore playoff odds →</a></p>`)}
 function method(){show(`<h2>About the ratings</h2><p>QB and RB use V2. WR and TE use V3. The numbers in the draft list show effectiveness for your selected plan. Tight ends and lines have plan-specific scores.</p><p>DL, LB, CB, FS and SS use V2. Safety, cornerback and linebacker ratings follow the defensive focus. Both specialists use their final ratings. Team OVR weights offense 47%, defense 47%, kicker 4% and punter 2%, normalized to the slots filled.</p><p>All 60 offensive lines use V3, including playoff performance, starter continuity, honors and a quarterback adjustment. Missing individual blocking grades use the corresponding team score.</p><p><a class=yellow href="defense.html">Browse all safeties and linebackers ↗</a></p><h3>Preview offense weights</h3><p>Each row shows Ground / Balanced / Air as percentages. The score during the draft uses filled slots only.</p>${slots.slice(0,7).map((k,i)=>'<div class=stat>'+k+'<b>'+weights.map(w=>w[i]).join(' / ')+'</b></div>').join('')}<p>These preview weights are provisional. The score is capped at 99.</p><h3>Uniforms</h3><p>Jersey numbers come from the season and playoff rosters at <a class=yellow href="https://www.profootballarchives.com/" target="_blank" rel="noopener">Pro Football Archives</a>. Field jerseys use simplified team colors. Helmet illustrations come from <a class=yellow href="https://www.sportslogos.net/" target="_blank" rel="noopener">Chris Creamer’s SportsLogos.Net</a>. Washington’s 1982 helmet uses the <a class=yellow href="https://www.sportslogos.net/logos/view/zh2dlesaa9i69f6flilx/Washington-Redskins-Logo/1982/Primary-Logo" target="_blank" rel="noopener">1982 mark</a>. Some helmet details vary from game-day equipment.</p><a class=yellow href="ratings.html" target="_blank">Compare OL versions ↗</a>`)}
 function breakdown(p){
  if(isSafety(p.p))return '<p>'+(p.p==='FS'?'Free safety · 25% run / 75% coverage':'Strong safety · 45% run / 55% coverage')+(p.assigned?' · Game assignment from a '+p.roleSource+' listing':'')+'</p>';
@@ -184,6 +184,7 @@ function setConf(c){
  state.conf=c;render()
 }
 function conferences(){
+ if(friends)return '<div class=kicker>RANDOM DRAW</div><p class=seatLine>You’re the <b>#'+seat().seed+' seed</b> in the <b>'+state.conf+'</b>.</p>';
  return '<div class=kicker>'+(perfect?'':'PLAYOFF ')+'CONFERENCE</div><div class="choices conference">'+['AFC','NFC'].map(c=>`<button aria-pressed="${state.conf===c}" onclick="setConf('${c}')">${c}</button>`).join('')+'</div>'
 }
 // Percentage centers in the same order as slots. Special teams keep their strip.
@@ -220,7 +221,7 @@ function choose(key,i){
  }
  $('plan').textContent=planName();
  document.querySelectorAll('[data-choice='+key+']').forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
- try{localStorage[draftKey]=JSON.stringify(state)}catch{}
+ try{saves()[draftKey]=JSON.stringify(state)}catch{}
 }
 function choices(key,names){return '<div class=choices>'+names.map((name,i)=>'<button data-choice="'+key+'" aria-pressed="'+(i===state[key])+'" onclick="choose(\''+key+'\','+i+')">'+name+'</button>').join('')+'</div>'}
 function editSquadName(){
@@ -236,10 +237,10 @@ function nameSquad(input){
  if(preview)return;
  state.teamName=input.value.slice(0,24);
  $('headline').textContent=squadName(state);
- try{localStorage[draftKey]=JSON.stringify(state)}catch{}
+ try{saves()[draftKey]=JSON.stringify(state)}catch{}
 }
 function start(){
- return `<div class=hero><h2>60 TEAMS.<br>17 PICKS.</h2>${helmet()}</div><div class="pad settings"><label class=squadLabel for=squadName>Team name</label><input id=squadName maxlength="24" autocomplete="off" placeholder="My Team" value="${state.teamName?squadName(state):''}" oninput="nameSquad(this)"><h2>Choose your gameplan</h2><p>Choose a strategy to preview the formation. Both plans lock on your first roll.</p>${conferences()}<div class=kicker>OFFENSE</div>${choices('strategy',plans)}<div class=kicker>DEFENSE</div>${choices('def',defPlans)}${formationPreview()}<button class=primary ${state.conf?"":"disabled"} onclick="roll()">${state.conf?"Roll team":"Choose AFC or NFC"}</button><button class=example onclick="sample()">View a sample lineup</button></div>`
+ return `<div class=hero><h2>60 TEAMS.<br>17 PICKS.</h2>${helmet()}</div><div class="pad settings">${friends?'':`<label class=squadLabel for=squadName>Team name</label><input id=squadName maxlength="24" autocomplete="off" placeholder="My Team" value="${state.teamName?squadName(state):''}" oninput="nameSquad(this)">`}<h2>Choose your gameplan</h2><p>Choose a strategy to preview the formation. Both plans lock on your first roll.</p>${conferences()}<div class=kicker>OFFENSE</div>${choices('strategy',plans)}<div class=kicker>DEFENSE</div>${choices('def',defPlans)}${formationPreview()}<button class=primary ${state.conf?"":"disabled"} onclick="roll()">${state.conf?"Roll team":"Choose AFC or NFC"}</button>${friends?'':'<button class=example onclick="sample()">View a sample lineup</button>'}</div>`
 }
 function rollOffer(y){
  const order=['QB','RB','WR','TE','OL','DL','LB','CB','FS','SS','K','P'];
@@ -274,7 +275,7 @@ function draft(){
  ${lists.map((list,g)=>`<button type=button role=tab id=unitTab${g} aria-controls=unitList${g} aria-selected="${g===active}" tabindex="${g===active?0:-1}" ${list.length?'':'disabled'} onclick="switchUnit(${g})" onkeydown="unitKey(event,${g})">${g===2?'Special Teams':groups[g]} (${list.length})</button>`).join('')}
  </div>
  ${lists.map((list,g)=>`<div role=tabpanel id=unitList${g} aria-labelledby=unitTab${g} ${g===active?'':'hidden'}>
- ${list.map(i=>{const p=t.players[i];return `<div class=row><span class=tag>${p.p}</span><span class=name>${p.n}</span><button class=info aria-label="Stats for ${p.n}" onclick="info(${y},${i})">i</button><span class=num>${value(p)}</span>${available(p).map(k=>`<button class=pick aria-label="Draft ${p.n} at ${k}" onclick="take(${i},'${k}')">${k}</button>`).join('')}</div>`}).join('')}</div>`).join('')}<div class=hint>Choose a position to draft. Ratings include gameplan effects.</div></div>`
+ ${list.map(i=>{const p=t.players[i];return `<div data-i=${i} class=row><span class=tag>${p.p}</span><span class=name>${p.n}</span><button class=info aria-label="Stats for ${p.n}" onclick="info(${y},${i})">i</button><span class=num>${value(p)}</span>${available(p).map(k=>`<button class=pick aria-label="Draft ${p.n} at ${k}" onclick="take(${i},'${k}')">${k}</button>`).join('')}</div>`}).join('')}</div>`).join('')}<div class=hint>Choose a position to draft. Ratings include gameplan effects.</div></div>`
 }
 function sample(){
  if(state.spin)return;
@@ -318,15 +319,61 @@ function wildCard(field,conf){
 function savedRun(){
  if(preview||!state.series)return null;
  try{
-  const season=JSON.parse(localStorage[runKey]);
+  const season=JSON.parse(saves()[runKey]);
   if(season?.key===JSON.stringify([state.series,state.roster,state.strategy,state.def]))return season
  }catch{}
  return null
 }
 function savedLoss(){return savedRun()?.loss??null}
 function redraft(){
- if(perfect||savedLoss())try{localStorage.removeItem(runKey)}catch{}
+ if(perfect||savedLoss())try{saves().removeItem(runKey)}catch{}
  fresh();render();$('panel').scrollIntoView({block:'start'})
+}
+function friendsRules(){show(`<h2>Play with Friends</h2><ol><li>Everyone drafts at the same time from all 60 champions. Once someone drafts a player, nobody else in the room can take him, in any season. Each season’s line is one pick too.</li><li>Your conference and seed are drawn at random. The top seed and its bye always go to a CPU team.</li><li>Choose your gameplans, then fill 17 slots with one reroll, exactly like Playoffs.</li><li>Lock in your squad. When everyone is ready, the host starts the Wild Card round. Win to stay in the bracket. The lowest seed left always plays the highest.</li></ol><p>CPU champions fill the open seeds. They gain 3, 4, 6 and 7 rating points by round against a player. Games between two players are even.</p>`)}
+// The host confirms every pick, so two players can never leave with the same person.
+let claiming=null;
+function claim(i,k){
+ if(claiming)return;
+ claiming={y:state.year,k};
+ document.querySelectorAll('#panel .pick,#panel .reroll').forEach(b=>b.disabled=true);
+ const row=document.querySelector('#panel .row[data-i="'+i+'"] .name');if(row)row.textContent+=' · Drafting…';
+ tellRoom({ring:'claim',slot:k,ref:[+state.year,i]})
+}
+function markTaken(){
+ loadTaken();
+ if(claiming||state.spin||!state.year)return;
+ let open=0;
+ document.querySelectorAll('#panel .row[data-i]').forEach(row=>{
+  const p=players(state.year)[+row.dataset.i],who=takenName(p);
+  if(who==null){open++;return}
+  if(row.classList.contains('gone'))return;
+  row.classList.add('gone');row.querySelectorAll('.pick').forEach(b=>b.disabled=true);
+  row.querySelector('.name').textContent=p.n+' · Taken by '+who
+ });
+ if(!open)render()
+}
+function hostPicks({picks,denied}){
+ let changed=false;
+ for(const [k,[y,i]] of Object.entries(picks||{})){
+  if(!slots.includes(k)||state.roster[k]||!allPlayers(y)?.[i])continue;
+  state.roster[k]={p:allPlayers(y)[i],y:String(y)};changed=true;
+  if(state.year===String(y)&&!state.spin){state.year=null;delete state.offer}
+ }
+ const lost=claiming&&denied?.slot===claiming.k;
+ if(changed||lost)claiming=null;
+ if(changed||lost)render();
+ if(lost&&!changed)$('panel').querySelector('.pad')?.insertAdjacentHTML('afterbegin','<p class=tooLate role=alert>Someone just took that player. Choose another.</p>')
+}
+if(friends){
+ window.addEventListener('message',e=>{
+  if(e.source!==window.parent||e.origin!==location.origin)return;
+  if(e.data?.ring==='taken')markTaken();
+  else if(e.data?.ring==='picks')hostPicks(e.data)
+ });
+}
+function lockSquad(button){
+ button.disabled=true;button.textContent='Locked in';
+ tellRoom({ring:'squad',strategy:state.strategy,def:state.def})
 }
 function perfectRules(){show(`<h2>20–0 Challenge</h2><ol><li>Pick AFC or NFC and your gameplans, then draft 17 players and units with one reroll, exactly like Playoffs.</li><li>Play a fast 17-game season against past champions, 11 from your conference and 6 from the other.</li><li>Go 17–0 to earn the top seed and a first-round bye. Win the Divisional round, Conference Championship and Super Bowl to finish 20–0.</li><li>One loss ends the perfect season. You can still play out the schedule for a final record.</li></ol><p>Games use the playoff engine and ratings. Regular season opponents play at their normal ratings. Playoff opponents gain 4, 6 and 7 rating points by round.</p><a href="odds.html" class=yellow>Explore playoff odds →</a>`)}
 // The 20–0 squad page picks up wherever the season stands.
@@ -341,18 +388,22 @@ function perfectNext(){
  return '<a class="primary lablink" href="season.html">'+(r.games?'Resume season · '+r.wins+'–0':'Start season')+'</a>'
 }
 function finish(){
- const loss=savedLoss(),ended=loss||perfect&&seasonRecord(savedRun()).losses;
- return `<div class=hero><h2>${loss?'ELIMINATED':ended?'SEASON<br>OVER':preview?'SAMPLE<br>LINEUP':'DRAFT<br>COMPLETE'}</h2>${helmet()}</div><div class=pad><div class=kicker>TEAM OVERALL</div><div class=score>${score()}</div>${groups.map((g,i)=>'<div class=stat>'+g+'<b>'+score(i)+'</b></div>').join('')}${loss?'<p>'+playoffs.rounds[loss.round]+' · Lost '+loss.score.join('–')+' to '+state.series[loss.round]+' '+pool[state.series[loss.round]].team+'</p><button class=primary onclick="redraft()">Draft Again?</button>':perfect&&!preview&&state.series?perfectNext():!preview&&state.series?'<a class="primary lablink" href="game-day.html#playoffs">Start playoffs</a>'+wildCard(state.wildCard,state.conf):''}<p>Select a jersey for stats and ratings. ${preview?'This example won’t use your picks or rerolls.':''}</p>${ended?'':`<button class=primary onclick="${preview?'sample()':'fresh();render()'}">${preview?'Back to Squad':'Draft again'}</button>`}</div>`}
+ const loss=savedLoss(),ended=loss||friends||perfect&&seasonRecord(savedRun()).losses;
+ return `<div class=hero><h2>${loss?'ELIMINATED':ended&&!friends?'SEASON<br>OVER':preview?'SAMPLE<br>LINEUP':'DRAFT<br>COMPLETE'}</h2>${helmet()}</div><div class=pad><div class=kicker>TEAM OVERALL</div><div class=score>${score()}</div>${groups.map((g,i)=>'<div class=stat>'+g+'<b>'+score(i)+'</b></div>').join('')}${loss?'<p>'+playoffs.rounds[loss.round]+' · Lost '+loss.score.join('–')+' to '+state.series[loss.round]+' '+pool[state.series[loss.round]].team+'</p><button class=primary onclick="redraft()">Draft Again?</button>':friends?'<button class=primary onclick="lockSquad(this)">Lock in squad</button>':perfect&&!preview&&state.series?perfectNext():!preview&&state.series?'<a class="primary lablink" href="game-day.html#playoffs">Start playoffs</a>'+wildCard(state.wildCard,state.conf):''}<p>Select a jersey for stats and ratings. ${preview?'This example won’t use your picks or rerolls.':''}</p>${ended?'':`<button class=primary onclick="${preview?'sample()':'fresh();render()'}">${preview?'Back to Squad':'Draft again'}</button>`}</div>`}
 function render(){
  // Rebuild saved shortlists from the same season without spending a reroll.
- if(!preview&&state.year&&!state.spin)state.offer=rollOffer(state.year);
- if(!preview&&countPicks()===17&&state.conf&&!state.series)state.series=playoffs.draw(state.conf);
+ if(!preview&&state.year&&!state.spin){
+  state.offer=rollOffer(state.year);
+  // Friends may have emptied this offer. Roll again at no cost.
+  if(friends&&!state.offer.length){state.year=null;delete state.offer}
+ }
+ if(!preview&&countPicks()===17&&!friends&&state.conf&&!state.series)state.series=playoffs.draw(state.conf);
  if(!preview&&!perfect&&state.series&&!state.wildCard)state.wildCard=seedWildCard(state.conf,state.series);
  const migrate=!preview&&!state.conf&&(state.seen.length||state.spin);
 
- if(!preview)try{localStorage[draftKey]=JSON.stringify(state)}catch{}
+ if(!preview)try{saves()[draftKey]=JSON.stringify(state)}catch{}
  board();$('headline').textContent=preview?'SAMPLE LINEUP':state.teamName?squadName(state):countPicks()===17?'YOUR DREAM TEAM':'BUILD YOUR TEAM';$('panel').innerHTML=migrate?'<div class="pad settings"><h2>Choose your conference</h2><p>Your saved picks stay intact. This choice locks immediately.</p>'+conferences()+'</div>':state.spin?booth(true):state.year?draft():countPicks()===17?finish():countPicks()?booth():start();
- $('renameTeam').hidden=preview||!!state.spin||!state.seen.length;
+ $('renameTeam').hidden=friends||preview||!!state.spin||!state.seen.length;
  $('renameTeam').textContent=state.teamName?'Rename team':'Name team';
  $('panel').scrollTop=0;
  $('example').textContent=preview?'Back to Squad':'Sample lineup';$('example').disabled=!!state.spin;
@@ -407,6 +458,11 @@ function defenderInfo(y,p){
 }
 document.querySelector('.yard').innerHTML=[20,30,40,50].map((n,i)=>'<b style="top:'+20*(i+1)+'%"><span>'+n+'</span><span>'+n+'</span></b>').join('');render()
 
+if(friends){
+ document.documentElement.classList.add('inRoom');document.title='Ring Chaser • Friends draft';
+ document.querySelector('.eyebrow').innerHTML='<i></i> PLAY WITH FRIENDS · '+state.conf+' #'+seat().seed+' SEED';
+ tellRoom({ring:'draftReady'})
+}
 if(perfect){
  document.title='Ring Chaser • 20–0 Challenge';
  document.querySelector('.eyebrow').innerHTML='<i></i> 20–0 CHALLENGE · CHAMPIONSHIP DRAFT'

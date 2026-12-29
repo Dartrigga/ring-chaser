@@ -58,9 +58,9 @@ const championship=(()=>{
    $('mvp').innerHTML='<div class="award-medal" aria-hidden="true">★</div><div><small>SUPER BOWL MVP</small><h3>'+p.n+'</h3><div class="mvp-team">'+p.p+' · '+team+'</div><div class="mvp-line">'+line+'</div></div>';
    $('mvp').hidden=false
   }
-  if(g.winner!==0)return;
+  if(g.winner!==0&&!g.neutral)return;
   $('stage').classList.toggle('champion',true);
-  $('cap').textContent='SUPER BOWL';$('note').textContent=(perfect?'20–0':'4–0')+'  ·  '+g.score.join(' – ')+' FINAL';
+  $('cap').textContent='SUPER BOWL';$('note').textContent=(friends?'':(perfect?'20–0':'4–0')+'  ·  ')+g.score.join(' – ')+' FINAL';
   $('skip').hidden=true;
   confetti();window.arcadeSound?.('champion')
  }

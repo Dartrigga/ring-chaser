@@ -3,7 +3,7 @@ function readResult(hash){
  const d=JSON.parse(decodeURIComponent(hash.slice(1)));
  if(![0,1,2,3,4].includes(d.round)||!Array.isArray(d.score)||d.score.length!==2||d.score[0]===d.score[1]||
   !d.score.every(n=>Number.isInteger(n)&&n>=0&&n<500)||![d.name,d.opponent].every(n=>typeof n==='string'&&n.length<=40))throw Error();
- if(d.round!==4){
+ if(d.round!==4&&d.friends!==true){
   if(!Array.isArray(d.squad)||d.squad.length!==slots.length)throw Error();
   d.players=d.squad.map(([y,i])=>{
    if(!Number.isInteger(y)||!Number.isInteger(i)||!pool[y])throw Error();
@@ -21,8 +21,8 @@ function resultRow(id,name,value){
 }
 function renderResult(d){
  const won=d.score[0]>d.score[1];
- $('round').textContent=['Wild Card','Divisional','Conference Championship','Super Bowl','Exhibition'][d.round]+(d.perfect===true?' · 20–0 Challenge':'');
- $('outcome').textContent=d.round===4?'Final score':won?(d.round===3?(d.perfect===true?'20–0! Perfect season':'Champions!'):'Victory!'):'Eliminated';
+ $('round').textContent=['Wild Card','Divisional','Conference Championship','Super Bowl','Exhibition'][d.round]+(d.perfect===true?' · 20–0 Challenge':d.friends===true?' · Play with Friends':'');
+ $('outcome').textContent=d.round===4||d.friends===true&&(d.round!==3||!won)?'Final score':won?(d.round===3?(d.perfect===true?'20–0! Perfect season':'Champions!'):'Victory!'):'Eliminated';
  resultRow('scores',d.name,d.score[0]);resultRow('scores',d.opponent,d.score[1]);
  if(d.round===3&&typeof d.mvp==='string')$('award').textContent='Super Bowl MVP · '+d.mvp.slice(0,50);
  if(d.players){
