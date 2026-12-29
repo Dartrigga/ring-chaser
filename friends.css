@@ -34,3 +34,15 @@ body.playing{height:100vh;height:100dvh;display:flex;flex-direction:column;overf
 .nameRow{display:flex;gap:10px;margin-top:8px}.nameRow input{flex:1;min-width:0;margin:0!important}.nameRow button{white-space:nowrap}
 #nameNote{color:#ffe98b;margin:6px 0 0}#nameNote:empty{display:none}
 #screen a{color:var(--gold)}
+/* Live scores and the squad list */
+#ticker{display:flex;gap:8px;overflow-x:auto;padding:6px 12px;background:#160814;border-bottom:1px solid #b82375}#ticker[hidden]{display:none}
+#ticker span{flex:none;font-size:13px;font-weight:600;padding:5px 10px;border-radius:6px;background:#3a1230;color:#fff;font-variant-numeric:tabular-nums}
+.fg.live{border-color:#ff5d7d}.liveLine{display:flex;align-items:center;gap:8px;padding:5px 0 1px;font-size:12px}
+.liveLine i{font:700 11px DM,sans-serif;color:#fff;background:#d81f4b;border-radius:4px;padding:2px 6px}.liveClock{color:#ffcf64;font-variant-numeric:tabular-nums}
+#screen .livePlay{margin:0 0 4px;font-size:12px;line-height:1.4;min-height:17px;color:#fbccaf}
+.bump{animation:bump .6s}@keyframes bump{40%{transform:scale(1.5);color:#ffe98b}}
+.squad h3{font:18px Bar;color:var(--gold);margin:14px 0 2px}.squad ul{list-style:none;margin:0;padding:0}
+.squad li{display:flex;align-items:center;gap:10px;min-height:44px;border-top:1px solid #ba237666}
+.squad em{width:44px;flex:none;font:700 12px DM,sans-serif;color:#ffcf64}.squad li span{flex:1;min-width:0;overflow-wrap:anywhere}.squad small{display:block;color:#fbccaf}.squad li b{font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:reduce){.bump{animation:none}}
+.liveLine i[hidden]{display:none}

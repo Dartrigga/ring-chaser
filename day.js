@@ -66,7 +66,7 @@ function row(e){
  return '<div><strong>'+e.score.join(' – ')+'</strong><b>'+time(e)+(e.side==null?'':' · '+ab(e.side))+'</b><small>'+(e.n?'Start '+(e.yards>50?'opp '+(100-e.yards):'own '+e.yards)+' · ':'')+e.msg+'</small></div>'
 }
 function finish(){
- pause();const g=run,w=g.winner; $('shareResult').hidden=false;
+ pause();const g=run,w=g.winner;if(live?.mine)tellRoom({ring:'at',n:g.events.length}); $('shareResult').hidden=false;
  board(g.score);$('log').innerHTML=g.events.slice().reverse().map(row).join('');
  $('period').textContent=g.ot?'FINAL / OT':'FINAL';$('skip').disabled=true;
  $('cap').textContent=ab(w);$('distance').textContent=live?(live.round===3&&(!w||!live.mine)?'CHAMPIONS':live.mine?(w?'ELIMINATED':'ADVANCE'):'VICTORY'):series?(w?'ELIMINATED':round===3?(perfect?'PERFECT SEASON':'CHAMPIONS'):'ADVANCE'):'VICTORY';
@@ -85,7 +85,7 @@ function finish(){
 async function tick(){
  if(!playing)return;
  if(idx===run.events.length){finish();return}
- const e=run.events[idx++],seq=token;
+ const e=run.events[idx++],seq=token;if(live?.mine)tellRoom({ring:'at',n:idx});
  $('period').textContent=time(e);board(e.score);$('cap').textContent=e.side==null?'BREAK':ab(e.scoredBy??e.side);
  $('distance').textContent=e.td?'TOUCHDOWN':e.delta===3?'FIELD GOAL':e.delta===2?'SAFETY':e.side==null?'HALFTIME':e.msg.split(' · ')[0].toUpperCase();
  $('play').textContent=e.msg;$('note').textContent=e.n?e.n+' series':'';

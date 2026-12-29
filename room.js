@@ -113,7 +113,7 @@ const room=(()=>{
   })
  }
  function playRound(s,rand){
-  const r=s.rounds.length;
+  const r=s.rounds.length;s.began=Date.now();
   s.rounds.push(pairs(s).map(([a,b])=>{
    const g={a,b,key:Math.floor(rand()*4294967296)};
    g.score=simulate(s,r,g,false).score;return g
@@ -136,6 +136,41 @@ const room=(()=>{
   if(s.phase!=='play')return [];
   const r=s.rounds.length-1,ids=s.rounds[r].flatMap(g=>[g.a,g.b]).map(t=>team(s,t).id).filter(Boolean);
   return ids.filter(id=>player(s,id).watched<r)
+ }
+ // ---- Live scores for players who are out. Everyone still playing sees nothing early.
+ const lines=new Map(),pace=1600;
+ function timeline(s,r,g){
+  if(!lines.has(g.key)){
+   if(lines.size>40)lines.clear();
+   lines.set(g.key,simulate(s,r,g).events.map(e=>[e.score[0],e.score[1],e.side==null?'HALFTIME':(e.period<5?'Q'+e.period:'OT'+(e.period-4))+' '+Math.floor(e.seconds/60)+':'+String(e.seconds%60).padStart(2,'0'),String(e.msg).slice(0,90)]))
+  }
+  return lines.get(g.key)
+ }
+ const people=(s,g)=>[g.a,g.b].map(t=>team(s,t).id).filter(Boolean);
+ // A player's screen reports how many plays it has shown.
+ function progress(s,id,r,n){
+  if(s.phase!=='play'||r!==s.rounds.length-1||!Number.isInteger(n)||n<0)return false;
+  const g=s.rounds[r].find(g=>people(s,g).includes(id));if(!g)return false;
+  g.at=Math.max(g.at||0,Math.min(n,timeline(s,r,g).length));return true
+ }
+ // Out means no game this round, or a loss the player has already watched.
+ function eliminated(s,id){
+  if(s.phase!=='play')return false;
+  const r=s.rounds.length-1,g=s.rounds[r].find(g=>people(s,g).includes(id));
+  return !g||player(s,id).watched>=r&&team(s,winner(g)).id!==id
+ }
+ // One entry per game: plays shown, plays in all, both scores, clock, last play.
+ // CPU games run on a clock. A game whose players are all offline moves one play per call.
+ function live(s,online=()=>true,now=Date.now()){
+  const r=s.rounds.length-1;
+  return {r,games:s.rounds[r].map(g=>{
+   const list=timeline(s,r,g),ids=people(s,g);
+   if(!ids.length)g.at=Math.max(g.at||0,Math.floor((now-s.began)/pace));
+   else if(ids.some(id=>player(s,id).watched>=r))g.at=list.length;
+   else if(!ids.some(online))g.at=(g.at||0)+1;
+   const n=g.at=Math.max(0,Math.min(g.at||0,list.length)),e=list[n-1];
+   return [n,list.length,...(e||[0,0,'',''])]
+  })}
  }
  function lobby(s){
   s.phase='lobby';s.field=null;s.rounds=[];
@@ -160,5 +195,5 @@ const room=(()=>{
   return {...g,winner:1-g.winner,score:sw(g.score),halfScore:sw(g.halfScore),q3Score:sw(g.q3Score),poss:sw(g.poss),stats:sw(g.stats),teams:sw(g.teams),plans:sw(g.plans),
    events:g.events.map(e=>({...e,score:sw(e.score),side:e.side==null?null:1-e.side,...(e.scoredBy==null?{}:{scoredBy:1-e.scoredBy})}))}
  }
- return {create,join,leave,rename,setUser,setReady,start,claim,picks,submit,begin,advance,watched,waiting,lobby,view,detail,flip,winner,simulate,limit}
+ return {create,join,leave,rename,setUser,setReady,start,claim,picks,submit,begin,advance,watched,waiting,lobby,view,detail,flip,winner,simulate,progress,eliminated,live,limit}
 })();

@@ -27,7 +27,7 @@ function hostHears(conn,m){
   const changed=room.setUser(hosting,r.id,m.user);
   const back=peers.get(conn)===r.id;
   for(const [c,id] of peers)if(id===r.id&&c!==conn){peers.delete(c);c.close()}
-  peers.set(conn,r.id);conn.send({t:'you',id:r.id});
+  peers.set(conn,r.id);conn.send({t:'you',id:r.id});liveSent.delete(r.id);
   // A repeat hello only means that player missed an update.
   if(back&&!changed)return conn.send({t:'view',view});
   return publish()
@@ -44,11 +44,26 @@ function command(id,m,reply){
  }else if(m.t==='mine')reply({t:'picks',picks:room.picks(hosting,id),denied:null});
  else if(m.t==='squad'){if(room.submit(hosting,id,m))publish();else reply({t:'badSquad'})}
  else if(m.t==='watched'){room.watched(hosting,id);publish()}
+ else if(m.t==='at')room.progress(hosting,id,m.r,m.n);
  else if(m.t==='game'){
   const g=Number.isInteger(m.r)&&Number.isInteger(m.i)&&room.detail(hosting,m.r,m.i);
   if(g)reply({t:'game',r:m.r,i:m.i,game:g})
  }else if(m.t==='bye'){room.leave(hosting,id);publish()}
 }
+// Live scores go only to players who are out. Unchanged scores repeat a few times in case one was lost.
+let liveSent=new Map();
+setInterval(()=>{
+ if(hosting?.phase!=='play')return;
+ const online=new Set([me.id,...peers.values()]),out=hosting.players.filter(p=>online.has(p.id)&&room.eliminated(hosting,p.id));
+ if(!out.length)return;
+ const m={t:'live',room:roomKey(),...room.live(hosting,id=>online.has(id))},sig=JSON.stringify(m);
+ for(const p of out){
+  const old=liveSent.get(p.id),n=old?.sig===sig?old.n+1:0;
+  liveSent.set(p.id,{sig,n});
+  if(n&&(n%5||n>25))continue;
+  if(p.id===me.id)heard(m);else for(const [c,id] of peers)if(id===p.id)c.send(m)
+ }
+},2000);
 function openHost(){
  status('Opening room…');
  wire=net.host(hosting.code,me.token,{
@@ -109,6 +124,7 @@ function send(m){
  return true
 }
 function heard(m){
+ if(m.t==='live')return hearLive(m);
  if(m.t==='named'){wantName=null;return}
  if(m.t==='badSquad'){
   if(mine()?.ready)return;squad=null;notice='The host could not read that squad. Reload the page and lock it in again.';closeFrame();draw()}
@@ -118,6 +134,59 @@ function heard(m){
  }
  else if(m.t==='game'&&pendingGame&&m.r===pendingGame.r&&m.i===pendingGame.i&&!scene)showGame(m)
 }
+// ---- Live scores ------------------------------------------------------
+let feed=null,at=null;
+const lastRound=()=>view.rounds.length-1;
+const isOut=()=>{
+ if(view?.phase!=='play')return false;
+ const r=lastRound(),i=myGame(r);
+ return i<0||seen().rounds.includes(r)&&!isMine(room.winner(view.rounds[r][i]))
+};
+const feedNow=()=>feed?.room===roomKey()&&feed.r===lastRound()?feed.games:null;
+const gameKey=(r,i)=>roomKey()+'/'+r+'/'+i;
+const skipKey=()=>roomKey()+'/'+lastRound();
+// With no game of my own, seeing the round means I asked for the results.
+const skipped=()=>read('friendsSkip')===skipKey()||myGame(lastRound())<0&&seen().rounds.includes(lastRound());
+const over=i=>{const g=feedNow()?.[i];return !!g&&g[0]>=g[1]};
+// A game an eliminated player has not seen finish yet.
+const isLive=(r,i)=>r===lastRound()&&isOut()&&!skipped()&&i!==myGame(r)&&!over(i)&&!(read('friendsSaw')||[]).includes(gameKey(r,i));
+function hearLive(m){
+ if(!view||view.phase!=='play'||m.room!==roomKey()||m.r!==lastRound()||!Array.isArray(m.games)||m.games.length!==view.rounds[m.r].length)return;
+ if(!m.games.every(g=>Array.isArray(g)&&g.length===6&&g.slice(0,4).every(n=>Number.isInteger(n)&&n>=0)&&g[1]>0&&typeof g[4]==='string'&&typeof g[5]==='string'))return;
+ const state=()=>view.rounds[m.r].map((_,i)=>isLive(m.r,i)).join(),before=state();
+ feed={room:m.room,r:m.r,games:m.games};
+ finishRound();
+ if(!scene&&before!==state())draw();else paintLive()
+}
+// Once every game has ended, the round counts as watched.
+function finishRound(){
+ const r=lastRound();
+ if(myGame(r)>=0||!isOut()||seen().rounds.includes(r)||view.rounds[r].some((_,i)=>isLive(r,i)))return;
+ markSeen(r);send({t:'watched'})
+}
+const clock=g=>!g?'Waiting for scores':!g[0]?'Not started':g[0]>=g[1]?'FINAL':g[4];
+// Scores change in place, so the page never jumps while someone is reading it.
+function paintLive(){
+ const games=feedNow(),bar=$('ticker');
+ document.querySelectorAll('[data-live]').forEach(box=>{
+  const g=games?.[+box.dataset.live],score=box.querySelectorAll('.wcTeam>b');
+  [0,1].forEach(k=>{
+   const text=g?String(g[2+k]):'',el=score[k];
+   if(el.textContent!==text){if(el.textContent&&g){el.classList.remove('bump');void el.offsetWidth;el.classList.add('bump')}el.textContent=text}
+  });
+  box.querySelector('i').hidden=!g?.[0];box.querySelector('.liveClock').textContent=clock(g);box.querySelector('.livePlay').textContent=g?.[0]?g[5].slice(0,90):''
+ });
+ const show=scene==='game'&&games&&isOut()?view.rounds[lastRound()].map((m,i)=>({m,i})).filter(({i})=>isLive(lastRound(),i)&&!(pendingGame?.r===lastRound()&&pendingGame.i===i)):[];
+ bar.hidden=!show.length;
+ while(bar.children.length>show.length)bar.lastChild.remove();
+ while(bar.children.length<show.length)bar.append(document.createElement('span'));
+ show.forEach(({m,i},k)=>{
+  const g=games[i],short=t=>{const f=teamOf(t);return f.y?f.y+' '+pool[f.y].ab:view.players.find(p=>p.id===f.id)?.name||'Player'};
+  bar.children[k].textContent=short(m.a)+' '+g[2]+' – '+g[3]+' '+short(m.b)+' · '+clock(g)
+ })
+}
+// Tell the host how far my own game has played, at most every second and a half.
+setInterval(()=>{if(at&&view?.phase==='play'&&at.r===lastRound()&&at.n!==at.sent&&send({t:'at',r:at.r,n:at.n}))at.sent=at.n},1500);
 // ---- Shared state -----------------------------------------------------
 function accept(v){
  if(!hosting&&view&&v.rev<view.rev&&v.draft<=view.draft)return;
@@ -129,7 +198,7 @@ function accept(v){
   notice='';claimed=wantReady=wantName=typing=null;for(let r=0;r<v.rounds.length-1;r++)markSeen(r);
   if(scene==='draft'||scene==='game'&&v.phase!=='play'||scene==='game'&&!pendingGame?.replay)closeFrame()
  }
- if(!scene)draw()
+ if(!scene)draw();else paintLive()
 }
 function openFrame(src,kind){
  scene=kind;$('screen').hidden=$('siteHeader').hidden=true;$('stageFrame').hidden=false;document.body.classList.add('playing');
@@ -137,7 +206,7 @@ function openFrame(src,kind){
  $('stageFrame').replaceChildren(f)
 }
 function closeFrame(){
- scene='';pendingGame=null;$('stageFrame').replaceChildren();$('stageFrame').hidden=true;$('screen').hidden=$('siteHeader').hidden=false;document.body.classList.remove('playing')
+ scene='';pendingGame=null;$('stageFrame').replaceChildren();$('stageFrame').hidden=true;$('screen').hidden=$('siteHeader').hidden=false;document.body.classList.remove('playing');$('ticker').hidden=true
 }
 function openDraft(){
  const p=mine();write('friendsSeat',{room:roomKey(),conf:p.conf,seed:p.seed,name:p.name});
@@ -151,11 +220,15 @@ function showGame({r,i,game}){
  const g=view.rounds[r]?.[i];if(!g)return;
  const flip=isMine(g.b),side=flip?[g.b,g.a]:[g.a,g.b];
  write('friendsGame',{round:r,mine:isMine(side[0]),names:side.map(t=>{const f=teamOf(t);return f.y?f.y+' '+pool[f.y].ab:teamName(t)}),clubs:side.map(t=>teamOf(t).y||null),game:flip?room.flip(game):game});
- openFrame('game-day.html?mode=friends','game')
+ openFrame('game-day.html?mode=friends','game');paintLive()
 }
 window.addEventListener('message',e=>{
  if(e.origin!==location.origin||e.source!==$('stageFrame').firstElementChild?.contentWindow)return;
- if(e.data?.ring==='claim'){claimed={t:'claim',slot:e.data.slot,ref:e.data.ref};send(claimed)}
+ if(e.data?.ring==='at'){
+  const p=pendingGame;
+  if(p&&p.r===lastRound()&&p.i===myGame(p.r)&&Number.isInteger(e.data.n))at={r:p.r,n:e.data.n,sent:at?.r===p.r?at.sent:null}
+ }
+ else if(e.data?.ring==='claim'){claimed={t:'claim',slot:e.data.slot,ref:e.data.ref};send(claimed)}
  else if(e.data?.ring==='draftReady')send({t:'mine'});
  else if(e.data?.ring==='squad'){
   const {strategy,def}=e.data;
@@ -166,7 +239,8 @@ window.addEventListener('message',e=>{
   const p=pendingGame;closeFrame();
   if(p){
    const r=view.rounds.length-1;
-   if(p.r===r&&(myGame(r)<0||myGame(r)===p.i)){markSeen(r);send({t:'watched'})}
+   if(p.r===r&&myGame(r)===p.i){markSeen(r);send({t:'watched'})}
+   else if(p.r===r){const saw=read('friendsSaw')||[],k=gameKey(p.r,p.i);if(!saw.includes(k))write('friendsSaw',[...saw.slice(-30),k]);finishRound()}
   }
   draw()
  }
@@ -197,7 +271,7 @@ function enter(){
 }
 function quit(why=''){
  wire?.stop();wire=link=hosting=view=me=squad=claimed=wantReady=wantName=typing=null;peers=new Map();
- for(const k of ['friendsMe','friendsHost','friendsSeat','friendsGame','friendsSeen','friendsSelect','friendsTaken'])write(k,null);
+ for(const k of ['friendsMe','friendsHost','friendsSeat','friendsGame','friendsSeen','friendsSelect','friendsTaken','friendsSaw','friendsSkip'])write(k,null);feed=at=null;liveSent=new Map();
  notice=why;closeFrame();entry()
 }
 function people(extra){
@@ -264,12 +338,19 @@ function drawLobby(){
   room.leave(hosting,id);publish()
  })
 }
+// The squad I locked in. It is already saved in this tab.
+function squadBox(){
+ const s=read('friendsSelect');
+ if(s?.room!==roomKey()||!slots.every(k=>s.roster?.[k]?.p))return '';
+ const rate=p=>p.plans?.[p.defense?s.def:s.strategy]??p.o;
+ return '<div class="box squad"><h2>Your squad</h2><p><b>'+records.overall(s)+' overall</b> · '+plans[s.strategy]+' · '+defPlans[s.def]+'</p>'+groups.map((g,i)=>'<h3>'+g+'</h3><ul>'+slots.filter(k=>unit(s.roster[k].p)===i).map(k=>{const {y,p}=s.roster[k];return '<li><em>'+k+'</em><span>'+p.n+'<small>'+y+' '+pool[y].team+'</small></span><b>'+rate(p)+'</b></li>'}).join('')+'</ul>').join('')+'</div>'
+}
 function drawDraft(){
  const p=mine(),left=view.waiting.length,ready=view.players.filter(q=>q.ready).length;
  $('screen').innerHTML='<div class=eyebrow>'+p.conf+' · #'+p.seed+' SEED</div><h1>'+(p.ready?'SQUAD LOCKED IN':'YOU’RE IN THE '+p.conf)+'</h1>'+
   (p.ready?'<p>The bracket opens when everyone is ready.</p>':'<p>You drew the #'+p.seed+' seed. Draft 17 players and units, then lock in your squad.</p><button class=primary id=draftNow>'+(read('friendsSelect')?.room===roomKey()?'Resume draft':'Start your draft')+'</button>')+
   '<div class=box><h2>Ready · '+ready+' of '+view.players.length+'</h2>'+people(q=>'<b class="'+(q.ready?'':'not')+'">'+(q.left?'':q.ready?'✓ READY':'Drafting '+q.picks+'/17')+'</b>')+
-  (hosting&&ready?'<button class=primary id=begin>'+(left?'Start without '+left+' player'+(left>1?'s':''):'Start Wild Card round')+'</button>'+(left?'<p>Anyone still drafting is replaced by a CPU champion.</p>':''):'')+'</div>';
+  (hosting&&ready?'<button class=primary id=begin>'+(left?'Start without '+left+' player'+(left>1?'s':''):'Start Wild Card round')+'</button>'+(left?'<p>Anyone still drafting is replaced by a CPU champion.</p>':''):'')+'</div>'+(p.ready?squadBox():'');
  if($('draftNow'))$('draftNow').onclick=openDraft;
  if(hosting&&ready)confirmTap($('begin'),left>0,()=>{if(room.begin(hosting))publish()})
 }
@@ -301,30 +382,31 @@ function drawBracket(){
   const m=g[mineNow],foe=isMine(m.a)?m.b:m.a;
   top='<div class=box><h2>'+title+'</h2><p>You face the '+(teamOf(foe).y?'':'player-drafted ')+'<b>'+teamName(foe)+'</b>, the '+(last===3?foe.conf+' champion':'#'+foe.seed+' seed')+'.</p><button class=primary data-watch="'+last+','+mineNow+'">Play '+title+'</button></div>'
  }else if(!open){
-  top='<div class=box><h2>'+title+'</h2><p>'+(mine().out?'A CPU champion took your spot because the round started before you locked in.':'You’re out of the bracket.')+' Watch any game live, or show the results.</p><button class=primary id=reveal>Show results</button></div>'
+  top='<div class=box><h2>'+title+'</h2><p>'+(mine().out?'A CPU champion took your spot because the round started before you locked in.':'You’re out of the bracket.')+' Scores update here as the games are played, or you can watch any game.</p><button class=wide id=reveal>Skip to final scores</button></div>'
  }else if(last===3){
   const win=room.winner(g[0]);
   top='<div class="box champ"><img src="cup.svg" alt=""><h1>'+teamName(win)+'</h1><p>'+(isMine(win)?'You won the ring!':'Super Bowl champions')+' · '+Math.max(...g[0].score)+'–'+Math.min(...g[0].score)+'</p></div>'
  }else if(mineNow>=0){
   const won=isMine(room.winner(g[mineNow]));
-  top='<div class=box><h2>'+(won?'You advance!':'Eliminated')+'</h2><p>'+(won?'The '+label(last+1)+' starts when the host continues.':'You can still watch the rest of the bracket.')+'</p></div>'
+  top='<div class=box><h2>'+(won?'You advance!':'Eliminated')+'</h2><p>'+(won?'The '+label(last+1)+' starts when the host continues.':view.rounds[last].some((_,i)=>isLive(last,i))?'Scores update here as the other games are played, or you can watch any game.</p><button class=wide id=reveal>Skip to final scores</button><p>':'You can still watch the rest of the bracket.')+'</p></div>'
  }
  if(hosting){
   const names=view.waiting.filter(id=>id!==me.id).map(id=>view.players.find(p=>p.id===id).name),busy=view.waiting.includes(me.id);
-  if(open&&last<3)top+='<button class=primary id=next>'+(names.length?'Continue without waiting':'Start '+label(last+1))+'</button>'+(names.length?'<p>Still playing: '+names.join(', ')+'</p>':'');
+  if((open||mineNow<0)&&last<3)top+='<button class=primary id=next>'+(names.length?'Continue without waiting':'Start '+label(last+1))+'</button>'+(names.length?'<p>Still playing: '+names.join(', ')+'</p>':'');
   else if(open)top+='<button class=primary id=again>New draft, same room</button>';
  }
  $('screen').innerHTML='<div class=eyebrow>PLAY WITH FRIENDS</div><h1>PLAYOFF BRACKET</h1>'+top+
   view.rounds.map((games,r)=>{
    const block=c=>games.map((m,i)=>({m,i})).filter(({m})=>r===3||m.a.conf===c).map(({m,i})=>{
-    const show=shown(r),own=isMine(m.a)||isMine(m.b);
-    return '<div class="fg'+(own?' mine':'')+'">'+teamRow(m.a,m.score[0],m.score[1],show)+teamRow(m.b,m.score[1],m.score[0],show)+(show||mineNow<0?'<button data-watch="'+r+','+i+'">'+(show?'Watch replay':'Watch game')+'</button>':'')+'</div>'
+    const live=isLive(r,i),show=!live&&(shown(r)||r===last&&isOut()),own=isMine(m.a)||isMine(m.b);
+    return '<div class="fg'+(own?' mine':'')+(live?' live" data-live="'+i:'')+'">'+(live?'<div class=liveLine><i hidden>LIVE</i><b class=liveClock></b></div>':'')+teamRow(m.a,m.score[0],m.score[1],show)+teamRow(m.b,m.score[1],m.score[0],show)+(live?'<p class=livePlay></p>':'')+(show||live?'<button data-watch="'+r+','+i+'">'+(show?'Watch replay':'Watch game')+'</button>':'')+'</div>'
    }).join('');
    const bye=c=>r?'':'<div class=wcBye>'+teamRow({conf:c,seed:1},0,0,false)+'<b>BYE</b></div>';
    return '<section class=box><h2>'+playoffs.rounds[r]+'</h2>'+(r===3?'<div class="confs one"><div>'+block()+'</div></div>':'<div class=confs>'+['AFC','NFC'].map(c=>'<div><h3>'+c+'</h3>'+bye(c)+block(c)+'</div>').join('')+'</div>')+'</section>'
   }).reverse().join('');
  document.querySelectorAll('[data-watch]').forEach(b=>b.onclick=()=>watch(...b.dataset.watch.split(',').map(Number)));
- if($('reveal'))$('reveal').onclick=()=>{markSeen(last);send({t:'watched'});draw()};
+ paintLive();
+ if($('reveal'))$('reveal').onclick=()=>{write('friendsSkip',skipKey());if(mineNow<0){markSeen(last);send({t:'watched'})}draw()};
  if($('next'))confirmTap($('next'),view.waiting.some(id=>id!==me.id),()=>{if(room.advance(hosting))publish()});
  if($('again'))$('again').onclick=()=>{room.lobby(hosting);publish()}
 }
