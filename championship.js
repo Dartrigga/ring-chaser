@@ -60,7 +60,7 @@ const championship=(()=>{
   }
   if(g.winner!==0)return;
   $('stage').classList.toggle('champion',true);
-  $('cap').textContent='SUPER BOWL';$('note').textContent='4–0  ·  '+g.score.join(' – ')+' FINAL';
+  $('cap').textContent='SUPER BOWL';$('note').textContent=(perfect?'20–0':'4–0')+'  ·  '+g.score.join(' – ')+' FINAL';
   $('skip').hidden=true;
   confetti();window.arcadeSound?.('champion')
  }

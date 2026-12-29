@@ -1,3 +1,4 @@
+// Rule 'season' is V5.5A form with no playoff rating bonus for the opponent.
 // Independent form streams, separate from the game RNG. Zero average triangular draws.
 function playoffGame(draft,season,o,d,seed,detail=true,round=-1,rule="5.5A"){
  let x=(seed^0x8d317a42)>>>0;
@@ -7,7 +8,7 @@ function playoffGame(draft,season,o,d,seed,detail=true,round=-1,rule="5.5A"){
  function adjust(team,bonus=0){
   const shared=[4*(f()-f()),4*(f()-f()),0];
   return team.map((p,i)=>{
-   const delta=bonus+(round<0?1:1.15)*(shared[i<7?0:i<15?1:2]+(i===0?10:7)*(f()-f()));
+   const delta=bonus+(round<0&&rule!=='season'?1:1.15)*(shared[i<7?0:i<15?1:2]+(i===0?10:7)*(f()-f()));
    const q={...p,o:p.o+delta};
    if(p.plans)q.plans=p.plans.map(v=>v+delta);
    if(i===6||i===7)q.s=p.s.map((a,j)=>j<2?[a[0],a[1]+delta]:a);

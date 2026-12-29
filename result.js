@@ -21,8 +21,8 @@ function resultRow(id,name,value){
 }
 function renderResult(d){
  const won=d.score[0]>d.score[1];
- $('round').textContent=['Wild Card','Divisional','Conference Championship','Super Bowl','Exhibition'][d.round];
- $('outcome').textContent=d.round===4?'Final score':won?(d.round===3?'Champions!':'Victory!'):'Eliminated';
+ $('round').textContent=['Wild Card','Divisional','Conference Championship','Super Bowl','Exhibition'][d.round]+(d.perfect===true?' · 20–0 Challenge':'');
+ $('outcome').textContent=d.round===4?'Final score':won?(d.round===3?(d.perfect===true?'20–0! Perfect season':'Champions!'):'Victory!'):'Eliminated';
  resultRow('scores',d.name,d.score[0]);resultRow('scores',d.opponent,d.score[1]);
  if(d.round===3&&typeof d.mvp==='string')$('award').textContent='Super Bowl MVP · '+d.mvp.slice(0,50);
  if(d.players){

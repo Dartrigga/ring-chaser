@@ -16,10 +16,10 @@
 <div class="art"><img src="cup.svg" alt=""></div>
 <h2>PLAYOFFS</h2><p>Make 17 picks and build a roster for a Super Bowl run.</p>
 <span class="cta" id="play">Start draft <span>→</span></span></a>
-<article class="card" aria-disabled="true">
+<a class="card active" href="playoffs.html?mode=20-0">
 <div class="art"><img src="ball.svg" alt=""></div>
 <h2>20–0 CHALLENGE</h2><p>Chase a perfect season with an undefeated championship team.</p>
-<span class="soon">Coming soon</span></article>
+<span class="cta" id="play20">Start draft <span>→</span></span></a>
 <article class="card" aria-disabled="true">
 <div class="art clash"><img src="helmets/2001.webp" alt=""><img src="helmets/1985.webp" alt=""></div>
 <h2>PLAY WITH FRIENDS</h2><p>Create a private room and draft online with your friends.</p>
@@ -30,8 +30,8 @@
 <li>Choose AFC or NFC and set your gameplans. Both conferences draft from all 60 champions.</li>
 <li>Roll a Super Bowl champion. Choose from every eligible player and unit in the draft pool. Each offensive or defensive line counts as one pick.</li>
 <li>Use your one reroll per draft to try another championship season from the same franchise, even one you’ve seen before.</li>
-<li>Fill seven offensive, eight defensive and two special teams slots. Select a jersey to see stats and ratings.</li></ol><p>Start playoffs after the draft. Win all four games to take the title. Exhibition games leave your playoff run unchanged.</p>
+<li>Fill seven offensive, eight defensive and two special teams slots. Select a jersey to see stats and ratings.</li></ol><p>Start playoffs after the draft. Win all four games to take the title. The 20–0 Challenge adds a fast 17-game season first. Exhibition games leave your playoff run unchanged.</p>
 <a class="primary" href="playoffs.html">Open Playoffs</a></dialog>
 <script>
-try{let s=JSON.parse(localStorage.sundaySelect),n=Object.keys(s.roster).length;if(n||s.spin||s.year)document.querySelector('#play').innerHTML=(n===17?'View roster':'Resume draft')+' <span>→</span>'}catch{}
+for(const [key,id] of [['sundaySelect','#play'],['perfectSelect','#play20']])try{let s=JSON.parse(localStorage[key]),n=Object.keys(s.roster).length;if(n||s.spin||s.year)document.querySelector(id).innerHTML=(n===17?'View roster':'Resume draft')+' <span>→</span>'}catch{}
 </script><script src="sound.js"></script></body></html>

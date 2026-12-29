@@ -41,7 +41,14 @@ const playoffs=(()=>{
   }
   return series
  }
- return {rounds,tiers,groups,teams,paths,draw,other}
+ // 17 different champions, 11 from your conference and 6 from the other.
+ // Playoff opponents are held back so the bracket never repeats the schedule.
+ function schedule(conf,skip=[],random=Math.random){
+  const shuffle=list=>{for(let i=list.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[list[i],list[j]]=[list[j],list[i]]}return list};
+  const from=(c,n)=>shuffle(years.filter(y=>teams[y].conference===c&&!skip.includes(y))).slice(0,n);
+  return shuffle([...from(conf,11),...from(other(conf),6)])
+ }
+ return {rounds,tiers,groups,teams,paths,draw,other,schedule}
 })();
 function routeCard(series){
  return '<div class="bracket">'+series.map((y,i)=>{

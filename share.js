@@ -2,6 +2,7 @@
 function shareSnapshot(){
  const data={name:ab(0),opponent:ab(1),score:run.score,round:series?round:4};
  if(series){
+  if(perfect)data.perfect=true;
   data.squad=slots.map(k=>{
    const {y,p}=roster.roster[k],team=pool[y];
    return [Number(y),team.players.concat(team.legacy||[]).findIndex(q=>q.n===p.n&&q.p===p.p)]
@@ -17,7 +18,7 @@ function shareURL(data){
 }
 function openShare(){
  const data=shareSnapshot(),url=shareURL(data);
- const title='Ring Chaser · '+(playoffs.rounds[data.round]||'Exhibition');
+ const title='Ring Chaser · '+(data.perfect?'20–0 Challenge · ':'')+(playoffs.rounds[data.round]||'Exhibition');
  const text=data.name+' '+data.score[0]+'–'+data.score[1]+' '+data.opponent+' · '+title;
  const status=$('shareStatus'),link=$('shareLink');
  link.value=url;
